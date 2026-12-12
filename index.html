@@ -88,8 +88,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pgrow:first-child{border-top:0}
 .pgrow .n{flex:1;min-width:0}.pgrow .n b{display:block;overflow-wrap:anywhere}.pgrow .n small{color:var(--mute);font-size:13px}
 </style>
+<style>
+#warnbar{position:sticky;top:8px;z-index:30;display:flex;gap:10px;align-items:center;margin:0 0 10px;padding:12px 14px;border-radius:14px;background:#7a2318;color:#fff;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#warnbar[hidden]{display:none}#warnbar span{flex:1}
+#warnbar button{flex:none;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:#fff;color:#7a2318;font-weight:800}
+#warnbar .x{background:transparent;color:#fff;padding:0 8px}
+</style>
+<div id="warnbar" role="alert" hidden><span id="warn-t"></span><button id="warn-b"></button><button class="x" id="warn-x" aria-label="Dismiss">✕</button></div>
 <section id="v-workout">
-  <div class="progbar"><label for="prog-sel">Program</label><select id="prog-sel" aria-label="Active program"></select></div>
   <div class="hero">
     <div>
       <div class="eyebrow" id="h-eye">Block 1 · Cycle 1 · Week 1</div>
@@ -509,7 +515,7 @@ const DEF_SYNC={url:CFG.sheetUrl||'',lastAt:0,msg:''};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
-const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){setTimeout(()=>{if(typeof warn==='function')warn('This phone’s storage for the app is full, so the last change was NOT saved on the phone. Free up space, then try again.',null)},0);return false}}};
 const defState=()=>({block:1,blockCycles:3,blockStart:Date.now(),cycle:1,week:1,dayIdx:0,targets:{},last:{}});
 let state={...defState(),...(ls.get('cpb-state')||{})};
 let PG=ls.get('cpb-prog3')||clone(DEF);
@@ -622,7 +628,7 @@ function queueNotes(){clearTimeout(noteTimer);noteTimer=setTimeout(()=>{ls.set('
 /* ---------- Workout ---------- */
 function renderHero(){
   const d=PG[view],tot=d.ex.reduce((a,e)=>a+setsFor(e)+e.drops,0);
-  $('#h-eye').textContent=`Block ${state.block} · Cycle ${state.cycle} of ${state.blockCycles} · Week ${state.week} of ${WEEKS()}`;
+  $('#h-eye').textContent=`Block ${state.block} · Cycle ${state.cycle}/${state.blockCycles} · Week ${state.week}/${WEEKS()}`;
   $('#h-title').textContent=d.name;
   const tg=$('#h-tag');tg.textContent=isEasy()?(meta().template==='w531'?'Deload week':'Easy week'):'Build week';tg.className='tag'+(isEasy()?' easy':'');
   $('#h-ex').textContent=d.ex.length;$('#h-min').textContent=`≈${estMin(d)} / ${d.mins}`;
@@ -637,7 +643,7 @@ function renderHero(){
 function rowHTML(e,k,i){
   const v=(dd()[e.id]||{})[k+i]||{},tw=k==='m'?targetW(e,i):null;
   const ph=k==='m'?(tw!=null?fmt(tw):(e.bw?'0':'lb')):'lb';let rp=k==='m'?`${e.lo}–${e.hi}`:'reps';
-  let lab=k==='m'?`Set ${i+1}<small>${e.lo}–${e.hi} reps</small>`:`Drop ${i+1}<small>~25% lighter</small>`;
+  let lab=k==='m'?`Set ${i+1}<small>${e.lo}–${e.hi} reps</small>`:`Drop ${i+1}<small>25% lighter than ${i?'drop '+i:'last set'}</small>`;
   if(k==='m'&&is531(e)){const w=wave(state.week)[i]||[0,0],plus=i===2&&!isEasy()?'+':'';rp=`${w[1]}${plus}`;lab=`Set ${i+1}<small>${Math.round(w[0]*100)}% × ${w[1]}${plus}</small>`}
   const al=`${esc(e.name)} ${k==='m'?'set':'drop'} ${i+1}`;
   return `<div class="row${k==='d'?' drop':''}"><div class="lab">${lab}</div>
@@ -666,9 +672,23 @@ function fillWeights(e){
     let w=tw!=null?tw:(x['m'+i]&&x['m'+i].w!=null&&x['m'+i].w!==''?parseFloat(x['m'+i].w):null);
     if(w!=null&&!isNaN(w)){x['m'+i]={...(x['m'+i]||{}),w:String(fmt(w))};base=w}
   }
-  for(let i=0;i<e.drops;i++){if(base!=null){const dw=rnd(base*.75,2.5);x['d'+i]={...(x['d'+i]||{}),w:String(fmt(dw))}}}
+  recalcDrops(e,true);
   ls.set('cpb-draft',draft);renderList();updateCount();
 }
+/* Drop sets chain: each drop is ~25% lighter than the set before it (main → drop 1 → drop 2…),
+   rounded to 2.5 lb, and follows whatever main-set weight is actually entered (typed or filled).
+   A drop weight he typed himself is never overwritten (except by an explicit Fill weights); later
+   drops chain off it. Returns true if anything changed. */
+function lastMainW(e){const x=dd()[e.id]||{};let w=null;for(let i=0;i<setsFor(e);i++){const v=x['m'+i]&&x['m'+i].w,n=v!=null&&v!==''?parseFloat(v):NaN;if(!isNaN(n))w=n}if(w==null)w=targetW(e,setsFor(e)-1);return w}
+function recalcDrops(e,force){
+  if(!e||!e.drops)return false;const x=dd()[e.id]||(dd()[e.id]={});let prev=lastMainW(e),changed=false;
+  for(let i=0;i<e.drops;i++){const k='d'+i,cur=x[k]||{};
+    const typed=!force&&!cur.auto&&cur.w!=null&&String(cur.w).trim()!=='';
+    if(typed){const n=parseFloat(cur.w);prev=isNaN(n)?prev:n;continue}
+    if(prev==null){if(cur.auto){x[k]={...cur,w:''};changed=true}continue}
+    const dw=String(fmt(rnd(prev*.75,2.5)));if(cur.w!==dw||!cur.auto){x[k]={...cur,w:dw,auto:1};changed=true}prev=parseFloat(dw)}
+  if(changed)document.querySelectorAll(`input[data-ex="${e.id}"][data-k="d"][data-f="w"]`).forEach(inp=>{const v=x['d'+inp.dataset.i];if(v&&v.auto&&document.activeElement!==inp)inp.value=v.w||''});
+  return changed}
 function collect(){
   const out=[],errs=[];
   PG[view].ex.forEach(e=>{const x=dd()[e.id]||{};
@@ -710,7 +730,7 @@ async function save(){
   const {sets,errs}=collect();
   if(errs.length){$('#s-msg').textContent='Add a weight for: '+errs.join(', ');return}
   if(!sets.length)return;
-  if(FA.mode==='gis'&&!tokenOk()&&ls.get('tfc-hint')&&navigator.onLine)signIn().then(()=>flush()).catch(()=>{});  /* pop-up fallback only: reconnect inside the Save tap */
+  if(FA.mode==='gis'&&!tokenOk()&&ls.get('tfc-hint')&&navigator.onLine)signIn().then(()=>flush()).catch(e=>warn(authMsg(e)+' Your session is saved on this phone.','signin'));  /* pop-up fallback only: reconnect inside the Save tap */
   saving=true;$('#save').disabled=true;$('#s-msg').textContent='Saving…';
   const d=PG[view],prev=clone(state),sn={};d.ex.forEach(e=>{if((notes[e.id]||'').trim())sn[e.id]=notes[e.id].trim()});
   const doc={ts:Date.now(),date:today(),program:PROGS.active,block:state.block,cycle:state.cycle,week:state.week,easy:isEasy(),day:d.key,dayName:d.name,sets,notes:sn,prev};
@@ -925,7 +945,7 @@ function drawPreview(x){
 }
 function renderAdmin(){renderAdminProgs();renderAdminBlock();renderAdminProg();renderAdminEx();renderAdminTg();renderAdminSync()}
 let HOWTO0=null;
-function renderProgBar(){const sel=$('#prog-sel');if(!sel)return;sel.innerHTML=progList().map(m=>`<option value="${esc(m.id)}"${m.id===PROGS.active?' selected':''}>${esc(m.name)}</option>`).join('')}
+function renderProgBar(){const sel=$('#prog-sel');if(!sel)return;   /* switching lives in Admin › Programs */sel.innerHTML=progList().map(m=>`<option value="${esc(m.id)}"${m.id===PROGS.active?' selected':''}>${esc(m.name)}</option>`).join('')}
 function renderHowTo(){const how=$('#howto');if(!how)return;if(HOWTO0==null)HOWTO0=how.innerHTML;const tp=meta().template;
   how.innerHTML=tp==='cpb'?HOWTO0:(TEMPLATES[tp]?TEMPLATES[tp].howto:BLANK_HOWTO).map(x=>`<li>${esc(x)}</li>`).join('')}
 function renderAdminProgs(){
@@ -959,7 +979,13 @@ const q=t=>`'${String(t).replace(/'/g,"''")}'`;
    reopen and background never sign him out. signedIn() = a live token or a session that renews itself. */
 const tokenOk=()=>!!FA.token();
 const signedIn=()=>tokenOk()||FA.hasSession();
-function say(t,c){$('#s-msg').textContent=t;$('#g-msg').textContent=t;pill(c)}
+function say(t,c){$('#s-msg').textContent=t;$('#g-msg').textContent=t;pill(c);if(c==='warn')warn(t,'retry');else if(c==='ok')hideWarn()}
+/* A warning everyone can see, on every tab, with the one action that can fix it. Nothing fails silently. */
+function warn(t,act){const w=$('#warnbar');if(!w)return;$('#warn-t').textContent=t;const b=$('#warn-b');
+  const a=!signedIn()?'signin':act;b.hidden=!a;b.dataset.do=a||'';b.textContent=a==='signin'?'Sign in':'Retry now';w.hidden=false}
+function hideWarn(){const w=$('#warnbar');if(w)w.hidden=true}
+let retryTimer=null,retryN=0;
+function scheduleRetry(){clearTimeout(retryTimer);if(!queue.length)return;const ms=Math.min(300000,15000*2**retryN++);retryTimer=setTimeout(()=>{if(navigator.onLine&&signedIn())flush()},ms)}
 function pill(force){
   if(!navigator.onLine)return setSync(queue.length?`Offline · ${queue.length}`:'Offline','warn');
   if(!CFG.clientId||/PASTE/.test(CFG.clientId))return setSync('Setup needed','warn');
@@ -988,7 +1014,9 @@ async function gfetch(path,opt={}){
   const id=sheetId(syncCfg.url);if(!id)throw {code:'nosheet'};
   let tok=FA.token();
   if(!tok){try{tok=await FA.ensure()}catch(e){throw {code:e.code==='signin'?'auth':'net'}}}
-  const r=await fetch(API+id+path,{...opt,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}});
+  const ctrl=new AbortController(),ms=(opt.method&&opt.method!=='GET'?30000:20000)*(navigator.connection&&/2g|3g/.test(navigator.connection.effectiveType||'')?2:1),to=setTimeout(()=>ctrl.abort(),ms);
+  let r;try{r=await fetch(API+id+path,{...opt,signal:ctrl.signal,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}})}
+  catch(e){throw {code:'net',message:e.name==='AbortError'?'Google took too long to answer':'Network error'}}finally{clearTimeout(to)}
   if(r.status===401){FA.invalidate();throw {code:'auth'}}
   if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw {code:'http',status:r.status,message:(j.error&&j.error.message)||r.statusText}}
   return r.json();
@@ -1103,13 +1131,17 @@ async function setupTabs(){
 /* ---- write whole tabs (clear, then write) ---- */
 async function writeTabs(keys){
   const have=await tabTitles(),need=keys.filter(k=>!have.includes(T[k]));await addTabs(need.map(k=>T[k]));
-  const data=keys.map(k=>({range:q(T[k])+'!A1',values:rowsFor(k).map(r=>r.map(c=>c==null?'':c))}));
-  await gfetch('/values:batchClear',{method:'POST',body:JSON.stringify({ranges:keys.map(k=>q(T[k]))})});
-  await gfetch('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data})});
+  /* Write first, then clear only the leftover rows below: a failure part-way can never leave a tab empty. */
+  const rowsBy={};keys.forEach(k=>rowsBy[k]=rowsFor(k).map(r=>{const o=r.map(c=>c==null?'':c);while(o.length<26)o.push('');return o}));
+  await gfetch('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:keys.map(k=>({range:q(T[k])+'!A1',values:rowsBy[k]}))})});
+  await gfetch('/values:batchClear',{method:'POST',body:JSON.stringify({ranges:keys.map(k=>q(T[k])+'!A'+(rowsBy[k].length+1)+':Z')})});
 }
 async function appendRows(rows){
   const have=await tabTitles();if(!have.includes(T.log)){await addTabs([T.log]);await gfetch('/values/'+enc(q(T.log)+'!A1')+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({values:[HEAD.log]})})}
-  await gfetch('/values/'+enc(q(T.log)+'!A1')+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:rows})});
+  /* Idempotent: a retry after a timeout first checks which sessions already reached the sheet. */
+  const have2=await gfetch('/values/'+enc(q(T.log)+'!A:A'));const ids=new Set((have2.values||[]).map(r=>String(r[0])));
+  const todo=rows.filter(r=>!ids.has(String(r[0])));if(!todo.length)return;
+  await gfetch('/values/'+enc(q(T.log)+'!A1')+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{method:'POST',body:JSON.stringify({values:todo})});
 }
 /* ---- upload queue ---- */
 function enqueue(op,silent){
@@ -1128,9 +1160,9 @@ async function flush(prefix){
       else if(op.t==='hdr')await gfetch('/values/'+enc(q(T.log)+'!A1')+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({values:[HEAD.log]})});
       queue.shift();ls.set('tfc-queue',queue);
     }
-    syncCfg={...syncCfg,lastAt:Date.now(),msg:''};ls.set('cpb-sync',syncCfg);
+    syncCfg={...syncCfg,lastAt:Date.now(),msg:''};ls.set('cpb-sync',syncCfg);retryN=0;clearTimeout(retryTimer);hideWarn();
     flushing=false;pill();if(prefix)$('#s-msg').textContent=prefix+' Saved to your sheet.';
-  }catch(e){flushing=false;handleErr(e,prefix)}
+  }catch(e){flushing=false;handleErr(e,prefix);if(!(e&&e.code==='auth'))scheduleRetry()}
   if(tab==='admin')renderAdminSync();
 }
 function handleErr(e,prefix){
@@ -1211,6 +1243,8 @@ document.addEventListener('input',ev=>{
   if(t.dataset.ex){
     const x=dd()[t.dataset.ex]||(dd()[t.dataset.ex]={}),key=t.dataset.k+t.dataset.i;
     x[key]={...(x[key]||{}),[t.dataset.f]:t.value.trim()};
+    if(t.dataset.f==='w'){if(t.dataset.k==='d')x[key].auto=0;   /* he typed this drop: keep it */
+      const ex=PG[view].ex.find(z=>z.id===t.dataset.ex);if(ex)recalcDrops(ex)}
     const dot=document.querySelector(`[data-dot="${t.dataset.ex}-${key}"]`);if(dot)dot.classList.toggle('on',parseInt(x[key].r,10)>0);
     updateCount();clearTimeout(draftTimer);draftTimer=setTimeout(()=>ls.set('cpb-draft',draft),400);return}
   if(t.dataset.note){const id=t.dataset.note;if(t.value.trim())notes[id]=t.value;else delete notes[id];const s=document.querySelector(`[data-ns="${id}"]`);if(s)s.textContent='Saved';queueNotes();return}
@@ -1259,6 +1293,8 @@ document.addEventListener('click',async ev=>{
   if(b.dataset.hf){hf=b.dataset.hf;pick=null;renderDash();return}
   if(b.id==='lg-more'){lgLimit+=200;renderDash();return}
   if(b.dataset.alt!=null&&modal){modal.pick=+b.dataset.alt;document.querySelectorAll('[data-alt]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#m-custom').value='';return}
+  if(b.id==='warn-x'){hideWarn();return}
+  if(b.id==='warn-b'){const d=b.dataset.do;hideWarn();if(d==='signin')signIn().then(()=>afterSignIn()).catch(e=>warn(authMsg(e),'signin'));else{retryN=0;flush('Retried.')}return}
   if(b.dataset.pgsw){const id=b.dataset.pgsw,nm=(PROGS.list[id]||{}).name;if(switchProgram(id)){renderAll();renderAdmin();$('#pg-msg').textContent=`Switched to ${nm}. Other programs are untouched.`}return}
   if(b.dataset.pgren){const m=PROGS.list[b.dataset.pgren];if(!m)return;openModal('Rename program',`<label class="fld">Name<input id="m-pgname" value="${esc(m.name)}" maxlength="40"></label>`,[{id:'cancel',label:'Cancel',cls:'ghost'},{id:'dorename',label:'Save',cls:'pri'}],{type:'rename',id:m.id});return}
   if(b.id==='pg-create'){const tp=$('#pg-tpl').value,name=($('#pg-name').value||'').trim();
@@ -1310,7 +1346,7 @@ addEventListener('online',()=>flush());addEventListener('offline',()=>pill());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pill();checkUpdate();if(signedIn()&&!queue.length&&!saving)loadAll(false);else flush()}});
 FA.onChange(()=>{pill();if(tab==='admin')renderAdminSync()});
 if(FA.lastError()&&FA.lastError()!=='expired')say(authMsg({type:FA.lastError()}),'warn');
-if(signedIn())afterSignIn().catch(()=>{});
+if(signedIn())afterSignIn().catch(e=>handleErr(e,'Couldn’t load from your sheet.'));
 /* Updates: the worker is network-first and re-checks on every return to the app; a new version takes
    over and the page reloads itself (drafts and the upload queue are already saved on the phone). */
 let swReg=null,reloading=false;
