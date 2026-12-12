@@ -1146,7 +1146,7 @@ document.addEventListener('click',async ev=>{
 renderAll();pill();
 addEventListener('online',()=>flush());addEventListener('offline',()=>pill());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pill();if(tokenOk()&&!queue.length&&!saving)loadAll(false);else flush()}});
-(function waitGis(n){if(initAuth()||n>40){pill();return}setTimeout(()=>waitGis(n+1),250)})(0);
+(function waitGis(n){if(initAuth()||n>40){pill();if(n<=40&&ls.get('tfc-hint')&&!tokenOk())signIn().then(()=>afterSignIn()).catch(()=>{});return}setTimeout(()=>waitGis(n+1),250)})(0); /* silent re-sign-in on load when consented before: token is memory-only, so a refresh wipes it; prompt:'' renews without a popup while his Google session is alive, failures stay quiet */
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

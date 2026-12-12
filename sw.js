@@ -2,7 +2,7 @@
    App files: served from cache, refreshed in the background.
    Google sign-in and Sheets API calls always go to the network (never cached).
    When you change any app file, bump VERSION so phones pick up the new files. */
-const VERSION = 'tfc-v4';
+const VERSION = 'tfc-v5';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
