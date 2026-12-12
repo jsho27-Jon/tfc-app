@@ -11,8 +11,8 @@ window.TFC_CONFIG = {
    broker: the FitCo sign-in Worker URL (Muse fills it in after deploying fitco-auth-worker).
    Leave it '' to fall back to the old Google pop-up sign-in. */
 window.FITCO_AUTH = {
-  broker: 'PASTE_WORKER_URL',   // e.g. https://fitco-auth.<your-subdomain>.workers.dev
+  broker: 'https://fitco-auth.jsho27.workers.dev',
   clientId: window.TFC_CONFIG.clientId,
-  scopes: 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file'
+  scopes: 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly'
 };
 if (/PASTE/.test(window.FITCO_AUTH.broker)) window.FITCO_AUTH.broker = '';
