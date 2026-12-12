@@ -12,8 +12,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="version.js"></script>
 <script src="config.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -44,7 +45,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .brand{font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em}.brand b{color:var(--blue)}
 .pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.pill{font-size:13px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill{font-size:12px;padding:3px 9px;min-height:28px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
 .pill.ok{color:var(--lime);border-color:currentColor}.pill.warn{color:var(--org);border-color:currentColor}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:4px 0 16px;overflow-x:auto}
 .tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;min-height:44px;font-weight:600;color:var(--mute)}
@@ -79,7 +80,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .cue.alert{border-color:var(--lime);color:var(--lime)}
 @media(max-width:480px){.hero{grid-template-columns:minmax(0,1fr) 92px;padding:16px}.plate{width:92px;height:92px}}
 </style>
+<style>
+.progbar{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.progbar label{font-size:13px;font-weight:600;color:var(--mute)}
+.progbar select{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:0 10px;font-size:16px;font-weight:600}
+.pgrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.pgrow:first-child{border-top:0}
+.pgrow .n{flex:1;min-width:0}.pgrow .n b{display:block;overflow-wrap:anywhere}.pgrow .n small{color:var(--mute);font-size:13px}
+</style>
 <section id="v-workout">
+  <div class="progbar"><label for="prog-sel">Program</label><select id="prog-sel" aria-label="Active program"></select></div>
   <div class="hero">
     <div>
       <div class="eyebrow" id="h-eye">Block 1 · Cycle 1 · Week 1</div>
@@ -230,7 +240,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
   <div class="days" id="days"></div>
   <div class="panel">
     <h2>How to run it</h2>
-    <ul>
+    <ul id="howto">
       <li>Compounds: stop 1–2 reps short. Isolations: 0–1 reps short.</li>
       <li>Drop sets only where the card shows them: after the last main set, about 25–30% lighter, to near failure.</li>
       <li>When every main set hits the top of the range at one weight, the next target goes up. Otherwise repeat the weights and add reps.</li>
@@ -266,6 +276,19 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
 .tog input{width:22px;height:22px;accent-color:var(--org)}
 </style>
 <section id="v-admin" hidden>
+  <div class="panel">
+    <h2>Programs</h2>
+    <p class="mute" style="margin:0 0 10px;font-size:14px">Each program keeps its own days, exercises, targets, block, week and log. Switching never deletes or changes another program.</p>
+    <div id="pg-list"></div>
+    <h3 style="font-size:19px;margin:16px 0 6px">New program</h3>
+    <div class="grid4">
+      <label class="fld">Start from<select id="pg-tpl"><option value="pp">Push / Pull (4 days)</option><option value="ppl">Push / Pull / Legs (6-day rotation)</option><option value="pb">Powerbuilding (4 days)</option><option value="w531">5/3/1 + Boring But Big (4 days)</option><option value="blank">Blank (my own days)</option></select></label>
+      <label class="fld">Name<input id="pg-name" placeholder="Push / Pull"></label>
+      <label class="fld" id="pg-days-f" hidden style="grid-column:1/-1">Days, in order (comma separated)<input id="pg-days" placeholder="Sat, Sun, Tue, Thu"></label>
+    </div>
+    <div class="acts"><button class="btn pri" id="pg-create">Create program</button></div>
+    <div class="msg" id="pg-msg"></div>
+  </div>
   <div class="panel">
     <h2>Block</h2>
     <p class="mute" id="a-blockinfo" style="margin:0 0 10px;font-size:15px"></p>
@@ -336,6 +359,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
       <button class="btn ghost" id="g-signout">Sign out</button>
     </div>
     <div class="msg" id="g-msg"></div>
+    <p class="mute" id="g-ver" style="font-size:13px;margin:8px 0 0"></p>
   </div>
 </section>
 
@@ -497,7 +521,7 @@ let draft=ls.get('cpb-draft')||{};
 let edit=null,aDay=0,modal=null,tgPending=null,importData=null;
 let pick=null,exSort={k:'name',d:1},lgSort={k:'ts',d:-1},lgLimit=100;
 const exOf=id=>{for(const d of PG)for(const e of d.ex)if(e.id===id)return e;return null};
-const isEasy=()=>state.week===5;
+const isEasy=()=>state.week===DELOAD();
 const rnd=(w,s)=>Math.max(0,Math.round(w/s)*s);
 const fmt=n=>Number.isInteger(+n)?String(+n):String(+Number(n).toFixed(1));
 const newId=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -508,15 +532,85 @@ const e1=(w,r,bw)=>bw&&!w?r:Math.round(w*(1+r/30)*10)/10;
 const GOALS={Hypertrophy:[10,20],Strength:[6,12],'Maintenance / cut':[4,10]};
 const DEF_SET={goal:{name:'Hypertrophy',min:10,max:20},vp:{on:true,start:3,step:1,every:2,blockStep:1,muscles:['Chest','Side delts','Rear delts','Biceps','Triceps']}};
 let settings=(()=>{const x=ls.get('cpb-settings')||{};return {goal:{...DEF_SET.goal,...(x.goal||{})},vp:{...DEF_SET.vp,...(x.vp||{})}}})();
+/* ---------- Programs ----------
+   One app, several programs. The Chest Priority Block is program "cpb" (sheet rows with a blank
+   Program ID belong to it, so everything logged before tfc-v6 stays exactly where it is).
+   The ACTIVE program lives in the same working variables as before (state, PG, settings) and the
+   same cpb-* local keys; other programs wait, complete, in the tfc-programs registry. */
+const X=(id,name,mg,m,sets,lo,hi,inc,drops=0,o={})=>({id,name,mg,m:[].concat(m),ind:o.ind||[],sets,lo,hi,inc,drops,alts:o.alts||[],...(o.bw?{bw:1}:{}),...(o.p?{p:o.p}:{})});
+const PROG_HOWTO=['Compounds: stop 1–2 reps short. Isolations: 0–1 reps short.','When every main set hits the top of the range at one weight, the next target goes up by the exercise’s weight step. Otherwise repeat the weights and add reps.','Weeks 1–4 build. Week 5 is easy: about 85% of the weights, stop 3+ reps short, no progression.','Drop sets only where the card shows them: after the last main set, about 25% lighter.','Pull-ups and dips: log added weight, 0 for bodyweight.'];
+const TEMPLATES={
+ pp:{label:'Push / Pull (4 days)',name:'Push / Pull',goal:'Hypertrophy',weeks:5,deload:5,howto:['Two push days and two pull days on your usual Sat / Sun / Tue / Thu. Legs ride along: quads on push days, hamstrings and glutes on pull days.',...PROG_HOWTO],days:[
+  {key:'sat',label:'Sat',name:'Push A',mins:75,ex:[X('bp','Barbell Bench Press','Chest','Chest',4,6,8,5,0,{ind:['Triceps'],alts:['Flat DB Press','Smith Flat Press','Hammer Strength Chest Press']}),X('hs','Hack Squat','Quads','Quads',3,8,12,10,0,{alts:['45° Leg Press','Pendulum Squat']}),X('idp','Incline DB Press','Upper chest','Chest',3,8,12,5,0,{ind:['Triceps'],alts:['Incline Smith Press','Incline Machine Press']}),X('lex','Leg Extension','Quads','Quads',3,12,15,5,1,{alts:['Single-Leg Leg Extension']}),X('clr','Cable Lateral Raise','Side delts','Side delts',3,12,20,2.5,1,{alts:['DB Lateral Raise','Machine Lateral Raise']}),X('oce','Overhead Cable Triceps Extension','Triceps','Triceps',3,10,15,5,0,{alts:['Overhead Rope Extension','EZ-Bar Skull Crusher']}),X('scr','Standing Calf Raise Machine','Calves','Calves',3,10,15,10,0,{alts:['Leg Press Calf Raise']})]},
+  {key:'sun',label:'Sun',name:'Pull A',mins:75,ex:[X('tbr','Chest-Supported T-Bar Row','Back','Back',4,6,10,5,0,{ind:['Biceps','Rear delts'],alts:['Chest-Supported DB Row','Seal Row']}),X('rdl','Romanian Deadlift','Hamstrings','Hamstrings',3,6,10,10,0,{ind:['Glutes'],alts:['DB Romanian Deadlift','Good Morning']}),X('ngp','Neutral-Grip Pulldown','Lats','Back',3,8,12,5,0,{ind:['Biceps'],alts:['Wide-Grip Pulldown','Pull-Up']}),X('slc','Seated Leg Curl','Hamstrings','Hamstrings',3,10,15,5,1,{alts:['Lying Leg Curl']}),X('rpd','Reverse Pec Deck','Rear delts','Rear delts',3,12,20,5,1,{alts:['Cable Rear Delt Fly','Face Pull']}),X('idc','Incline DB Curl','Biceps','Biceps',3,8,12,5,0,{alts:['Bayesian Cable Curl']}),X('rhc','Cable Rope Hammer Curl','Biceps','Biceps',3,10,15,5,0,{alts:['DB Hammer Curl']})]},
+  {key:'tue',label:'Tue',name:'Push B',mins:75,ex:[X('imp','Incline Machine Press','Upper chest','Chest',4,8,12,5,0,{ind:['Triceps'],alts:['Low-Incline DB Press']}),X('lp','45° Leg Press','Quads','Quads',3,10,15,10,0,{ind:['Glutes'],alts:['Hack Squat']}),X('mcp','Machine Chest Press','Chest','Chest',3,8,12,5,1,{ind:['Triceps'],alts:['Flat DB Press']}),X('msp','Machine Shoulder Press','Front delts','Side delts',3,8,12,5,0,{ind:['Triceps'],alts:['Seated DB Shoulder Press']}),X('mlr','Machine Lateral Raise','Side delts','Side delts',3,12,20,5,1,{alts:['Cable Lateral Raise']}),X('vbp','V-Bar Pressdown','Triceps','Triceps',3,10,15,5,1,{alts:['Rope Pressdown']}),X('scalf','Seated Calf Raise','Calves','Calves',3,12,20,10,0,{alts:['Standing Calf Raise Machine']})]},
+  {key:'thu',label:'Thu',name:'Pull B',mins:75,ex:[X('pu','Pull-Up (weighted or assisted)','Lats','Back',3,6,10,5,0,{bw:1,ind:['Biceps'],alts:['Neutral-Grip Pulldown']}),X('llc','Lying Leg Curl','Hamstrings','Hamstrings',3,10,15,5,1,{alts:['Seated Leg Curl']}),X('mrow','Machine Row (plate-loaded)','Back','Back',3,8,12,5,0,{ind:['Biceps','Rear delts'],alts:['Seated Cable Row']}),X('sacr','Single-Arm Cable Row','Back','Back',3,10,12,2.5,0,{alts:['One-Arm DB Row']}),X('fp','Face Pull','Rear delts','Rear delts',3,12,20,5,0,{alts:['Reverse Pec Deck']}),X('mpc','Machine Preacher Curl','Biceps','Biceps',3,10,15,5,1,{alts:['EZ-Bar Preacher Curl']}),X('ht','Barbell Hip Thrust','Glutes','Glutes',3,8,12,10,0,{alts:['Machine Hip Thrust','Cable Pull-Through']})]}]},
+ ppl:{label:'Push / Pull / Legs (6-day rotation)',name:'Push / Pull / Legs',goal:'Hypertrophy',weeks:5,deload:5,howto:['Six days in rotation: Push A, Pull A, Legs A, Push B, Pull B, Legs B. Train your usual 4 days a week; Next simply moves on, so the rotation carries into the following week.',...PROG_HOWTO],days:[
+  {key:'pa',label:'Push A',name:'Push A',mins:65,ex:[X('bp','Barbell Bench Press','Chest','Chest',4,5,8,5,0,{ind:['Triceps'],alts:['Flat DB Press']}),X('idp','Incline DB Press','Upper chest','Chest',3,8,12,5,0,{ind:['Triceps']}),X('sdsp','Seated DB Shoulder Press','Front delts','Side delts',3,8,12,5,0,{ind:['Triceps'],alts:['Machine Shoulder Press']}),X('clr','Cable Lateral Raise','Side delts','Side delts',3,12,20,2.5,1),X('oce','Overhead Cable Triceps Extension','Triceps','Triceps',3,10,15,5),X('rpd','Rope Pressdown','Triceps','Triceps',3,10,15,5,1)]},
+  {key:'pla',label:'Pull A',name:'Pull A',mins:65,ex:[X('bbr','Barbell Row','Back','Back',4,6,10,5,0,{ind:['Biceps','Rear delts'],alts:['Chest-Supported T-Bar Row']}),X('lpd','Lat Pulldown','Lats','Back',3,8,12,5,0,{ind:['Biceps']}),X('scr','Seated Cable Row','Back','Back',3,10,12,5),X('fp','Face Pull','Rear delts','Rear delts',3,12,20,5),X('ezc','EZ-Bar Curl','Biceps','Biceps',3,8,12,5),X('hc','DB Hammer Curl','Biceps','Biceps',3,10,15,5,1)]},
+  {key:'la',label:'Legs A',name:'Legs A',mins:70,ex:[X('sq','Back Squat','Quads','Quads',4,5,8,10,0,{ind:['Glutes'],alts:['Hack Squat','Smith Squat']}),X('rdl','Romanian Deadlift','Hamstrings','Hamstrings',3,8,10,10,0,{ind:['Glutes']}),X('lp','45° Leg Press','Quads','Quads',3,10,15,10),X('slc','Seated Leg Curl','Hamstrings','Hamstrings',3,10,15,5,1),X('scrm','Standing Calf Raise Machine','Calves','Calves',4,10,15,10)]},
+  {key:'pb',label:'Push B',name:'Push B',mins:65,ex:[X('ibp','Incline Barbell Press','Upper chest','Chest',4,6,10,5,0,{ind:['Triceps']}),X('mcp','Machine Chest Press','Chest','Chest',3,8,12,5,0,{ind:['Triceps']}),X('msp','Machine Shoulder Press','Front delts','Side delts',3,8,12,5,0,{ind:['Triceps']}),X('mlr','Machine Lateral Raise','Side delts','Side delts',3,12,20,5,1),X('wdip','Weighted Dips','Chest + triceps',['Chest','Triceps'],3,6,10,5,0,{bw:1}),X('cbte','Cross-Body Cable Triceps Extension','Triceps','Triceps',3,10,15,2.5)]},
+  {key:'plb',label:'Pull B',name:'Pull B',mins:65,ex:[X('pu','Pull-Up (weighted or assisted)','Lats','Back',4,6,10,5,0,{bw:1,ind:['Biceps']}),X('tbr','Chest-Supported T-Bar Row','Back','Back',3,8,12,5,0,{ind:['Biceps','Rear delts']}),X('sacr','Single-Arm Cable Row','Back','Back',3,10,12,2.5),X('rpd2','Reverse Pec Deck','Rear delts','Rear delts',3,12,20,5,1),X('idc','Incline DB Curl','Biceps','Biceps',3,8,12,5),X('mpc','Machine Preacher Curl','Biceps','Biceps',3,10,15,5,1)]},
+  {key:'lb',label:'Legs B',name:'Legs B',mins:70,ex:[X('hs','Hack Squat','Quads','Quads',4,6,10,10,0,{ind:['Glutes']}),X('ht','Barbell Hip Thrust','Glutes','Glutes',3,8,12,10),X('lex','Leg Extension','Quads','Quads',3,12,15,5,1),X('llc','Lying Leg Curl','Hamstrings','Hamstrings',3,10,15,5),X('scalf','Seated Calf Raise','Calves','Calves',4,12,20,10)]}]},
+ pb:{label:'Powerbuilding (4 days)',name:'Powerbuilding',goal:'Strength',weeks:5,deload:5,howto:['Power days (Sat, Sun): heavy 3–5s on the first lift, rest 3–4 min, stop 1–2 reps short.','Hypertrophy days (Tue, Thu): 8–15 reps, rest 60–120 s.',...PROG_HOWTO.slice(1)],days:[
+  {key:'sat',label:'Sat',name:'Upper Power',mins:80,ex:[X('bp','Barbell Bench Press','Chest','Chest',4,3,5,5,0,{ind:['Triceps']}),X('bbr','Barbell Row','Back','Back',4,5,8,5,0,{ind:['Biceps','Rear delts']}),X('sdsp','Seated DB Shoulder Press','Front delts','Side delts',3,6,10,5,0,{ind:['Triceps']}),X('wpu','Weighted Pull-Up','Lats','Back',3,5,8,5,0,{bw:1,ind:['Biceps']}),X('ezc','EZ-Bar Curl','Biceps','Biceps',3,8,12,5),X('oce','Overhead Cable Triceps Extension','Triceps','Triceps',3,8,12,5)]},
+  {key:'sun',label:'Sun',name:'Lower Power',mins:80,ex:[X('sq','Back Squat','Quads','Quads',4,3,5,10,0,{ind:['Glutes']}),X('rdl','Romanian Deadlift','Hamstrings','Hamstrings',3,6,8,10,0,{ind:['Glutes']}),X('lp','45° Leg Press','Quads','Quads',3,8,12,10),X('slc','Seated Leg Curl','Hamstrings','Hamstrings',3,8,12,5),X('scrm','Standing Calf Raise Machine','Calves','Calves',4,8,12,10)]},
+  {key:'tue',label:'Tue',name:'Upper Hypertrophy',mins:75,ex:[X('idp','Incline DB Press','Upper chest','Chest',4,8,12,5,0,{ind:['Triceps']}),X('ngp','Neutral-Grip Pulldown','Lats','Back',4,8,12,5,0,{ind:['Biceps']}),X('mcp','Machine Chest Press','Chest','Chest',3,10,12,5),X('sacr','Single-Arm Cable Row','Back','Back',3,10,12,2.5),X('clr','Cable Lateral Raise','Side delts','Side delts',3,12,20,2.5,1),X('rpd','Rope Pressdown','Triceps','Triceps',3,10,15,5,1),X('idc','Incline DB Curl','Biceps','Biceps',3,10,12,5)]},
+  {key:'thu',label:'Thu',name:'Lower Hypertrophy',mins:70,ex:[X('hs','Hack Squat','Quads','Quads',4,8,12,10,0,{ind:['Glutes']}),X('llc','Lying Leg Curl','Hamstrings','Hamstrings',3,10,15,5),X('lex','Leg Extension','Quads','Quads',3,12,15,5,1),X('ht','Barbell Hip Thrust','Glutes','Glutes',3,8,12,10),X('scalf','Seated Calf Raise','Calves','Calves',4,12,20,10)]}]},
+ w531:{label:'5/3/1 + Boring But Big (4 days)',name:'5/3/1',goal:'Strength',weeks:4,deload:4,howto:['Main lifts run on a training max (about 90% of a true max). Set it in Admin › Targets, or just log the first session: the app works it out from your top set.','Week 1: 65 / 75 / 85% × 5, 5, 5+. Week 2: 70 / 80 / 90% × 3, 3, 3+. Week 3: 75 / 85 / 95% × 5, 3, 1+. Week 4: deload, 40 / 50 / 60% × 5.','The last set (marked +) is as many good reps as you can. Get at least 1 in week 3 and the training max goes up by the weight step: 5 lb upper body, 10 lb lower body.','Boring But Big 5×10 at about 50% of the training max: its weight goes up when all 5 sets hit 10.','Fill weights fills every 5/3/1 set from the training max.'],days:[
+  {key:'sat',label:'Sat',name:'Bench',mins:70,ex:[X('bench','Bench Press','Chest','Chest',3,1,5,5,0,{p:'531',ind:['Triceps']}),X('bbbb','Bench Press (BBB 5×10)','Chest','Chest',5,10,10,5,0,{ind:['Triceps']}),X('dbr','One-Arm DB Row','Back','Back',5,10,10,5,0,{ind:['Biceps']}),X('fp','Face Pull','Rear delts','Rear delts',3,12,20,5)]},
+  {key:'sun',label:'Sun',name:'Squat',mins:70,ex:[X('squat','Back Squat','Quads','Quads',3,1,5,10,0,{p:'531',ind:['Glutes']}),X('bbbs','Back Squat (BBB 5×10)','Quads','Quads',5,10,10,10,0,{ind:['Glutes']}),X('llc','Lying Leg Curl','Hamstrings','Hamstrings',3,10,15,5),X('hlr','Hanging Leg Raise','Abs','Abs',3,10,15,5,0,{bw:1})]},
+  {key:'tue',label:'Tue',name:'Overhead Press',mins:65,ex:[X('ohp','Overhead Press','Front delts','Side delts',3,1,5,5,0,{p:'531',ind:['Triceps']}),X('bbbo','Overhead Press (BBB 5×10)','Front delts','Side delts',5,10,10,5,0,{ind:['Triceps']}),X('chin','Chin-Up','Lats','Back',5,5,10,5,0,{bw:1,ind:['Biceps']}),X('clr','Cable Lateral Raise','Side delts','Side delts',3,12,20,2.5)]},
+  {key:'thu',label:'Thu',name:'Deadlift',mins:65,ex:[X('dl','Deadlift','Hamstrings',['Hamstrings','Glutes'],3,1,5,10,0,{p:'531',ind:['Back']}),X('bbbd','Deadlift (BBB 5×10)','Hamstrings',['Hamstrings','Glutes'],5,10,10,10,0,{ind:['Back']}),X('hlr2','Hanging Leg Raise','Abs','Abs',3,10,15,5,0,{bw:1}),X('bext','Back Extension','Glutes','Glutes',3,10,15,5)]}]}
+};
+const BLANK_HOWTO=['Add exercises in Admin › Exercises, then set starting weights in Admin › Targets (or just log a session).','Progression works the same as your other programs: hit the top of the range on every main set at one weight and the target goes up.'];
+const WAVE={1:[[.65,5],[.75,5],[.85,5]],2:[[.70,3],[.80,3],[.90,3]],3:[[.75,5],[.85,3],[.95,1]],4:[[.40,5],[.50,5],[.60,5]]};
+const wave=wk=>WAVE[Math.min(4,Math.max(1,wk))];
+const is531=e=>!!e&&e.p==='531';
+const DEF_PROGS=()=>({active:'cpb',list:{cpb:{id:'cpb',name:'Chest Priority Block',template:'cpb',created:'2026-12-12',weeks:5,deload:5}}});
+let PROGS=ls.get('tfc-programs')||DEF_PROGS();
+if(!PROGS.list||!PROGS.list[PROGS.active])PROGS=DEF_PROGS();
+const meta=()=>PROGS.list[PROGS.active];
+const WEEKS=()=>Number(meta().weeks)||5;
+const DELOAD=()=>Number(meta().deload)||WEEKS();
+const normSettings=x=>({goal:{...DEF_SET.goal,...((x||{}).goal||{})},vp:{...DEF_SET.vp,...((x||{}).vp||{})}});
+function saveProgs(){ls.set('tfc-programs',PROGS)}
+function progList(){return Object.values(PROGS.list).sort((a,b)=>(a.id==='cpb'?-1:b.id==='cpb'?1:String(a.created).localeCompare(String(b.created))))}
+function allBundles(){return progList().map(m=>m.id===PROGS.active?{meta:m,PG,state,settings}:{meta:m,PG:m.PG||[],state:{...defState(),...(m.state||{})},settings:normSettings(m.settings)})}
+function exOfAny(id){for(const b of allBundles())for(const d of b.PG)for(const e of d.ex)if(e.id===id)return e;return null}
+const pidOf=s=>s.program||'cpb';
+const mySessions=()=>sessions.filter(s=>pidOf(s)===PROGS.active);
+const dkey=d=>(PROGS.active==='cpb'?'':PROGS.active+':')+d.key;   /* cpb keeps its old draft keys */
+function switchProgram(id){
+  if(id===PROGS.active||!PROGS.list[id])return false;
+  const cur=PROGS.list[PROGS.active];cur.state=clone(state);cur.PG=clone(PG);cur.settings=clone(settings);
+  const nx=PROGS.list[id];state={...defState(),...(nx.state||{})};PG=clone(nx.PG&&nx.PG.length?nx.PG:[{key:'d1',label:'Day 1',name:'Day 1',mins:60,ex:[]}]);settings=normSettings(nx.settings);
+  delete nx.state;delete nx.PG;delete nx.settings;
+  PROGS.active=id;saveProgs();persistLocal();
+  view=Math.min(state.dayIdx||0,PG.length-1);edit=null;tgPending=null;aDay=0;pick=null;undoArm=false;
+  enqueue({t:'write',tabs:['set','progs','sum']},true);
+  flush().then(()=>{if(signedIn()&&!queue.length)loadAll(false)});
+  return true;
+}
+function createProgram(tpl,name,dayLabels){
+  const id='p'+Date.now().toString(36),T0=TEMPLATES[tpl];let days,weeks=5,deload=5,set=normSettings({vp:{on:false}});
+  if(T0){days=T0.days.map(d=>({...clone(d),ex:d.ex.map(e=>({...clone(e),id:id+'_'+e.id}))}));weeks=T0.weeks;deload=T0.deload;const g=GOALS[T0.goal];set.goal={name:T0.goal,min:g[0],max:g[1]}}
+  else{days=dayLabels.map((l,i)=>({key:'d'+(i+1),label:l.slice(0,6),name:l,mins:60,ex:[]}))}
+  PROGS.list[id]={id,name:name||(T0?T0.name:'New program'),template:T0?tpl:'blank',created:ymd(Date.now()),weeks,deload,state:defState(),PG:days,settings:set};
+  saveProgs();enqueue({t:'write',tabs:['prog','progs']});
+  return id;
+}
+
 const isProg=e=>{const v=settings.vp;return !!(v&&v.on&&(v.muscles||[]).includes((e.m||[])[0]))};
-function vpSets(wk,blk){const v=settings.vp,base=Math.max(3,v.start+(blk-1)*v.blockStep);return wk===5?base:base+Math.floor((wk-1)/Math.max(1,v.every))*v.step}
-const setsFor=(e,wk=state.week,blk=state.block)=>isProg(e)?vpSets(wk,blk):e.sets;
+function vpSets(wk,blk){const v=settings.vp,base=Math.max(3,v.start+(blk-1)*v.blockStep);return wk===DELOAD()?base:base+Math.floor((wk-1)/Math.max(1,v.every))*v.step}
+const setsFor=(e,wk=state.week,blk=state.block)=>is531(e)?3:isProg(e)?vpSets(wk,blk):e.sets;
 const estMin=d=>Math.round(8+d.ex.reduce((a,e)=>a+setsFor(e)*(e.lo<=8?3:2)+e.drops,0));
 const vpText=()=>{const v=settings.vp;return v.on?`${v.muscles.join(', ')}: start ${v.start} sets, +${v.step} every ${v.every} build week${v.every>1?'s':''}, +${v.blockStep} start set per new block; easy week drops to the block start`:'Off'};
 async function putSettings(x){settings=x;ls.set('cpb-settings',x);enqueue({t:'write',tabs:['set','sum']})}
 
-function targetW(e,i){const t=state.targets[e.id];if(!t||!Array.isArray(t.w))return null;const w=t.w[i]??t.w[t.w.length-1];if(w==null)return null;return isEasy()?rnd(w*.85,2.5):w}
-function dd(){const k=PG[view].key;return draft[k]||(draft[k]={})}
+function targetW(e,i){if(is531(e)){const t=state.targets[e.id];if(!t||!t.tm)return null;const w=wave(state.week)[i];return w?rnd(t.tm*w[0],5):null}
+  const t=state.targets[e.id];if(!t||!Array.isArray(t.w))return null;const w=t.w[i]??t.w[t.w.length-1];if(w==null)return null;return isEasy()?rnd(w*.85,2.5):w}
+function dd(){const k=dkey(PG[view]);return draft[k]||(draft[k]={})}
 function setSync(t,c){const s=$('#sync');s.textContent=t;s.className='pill '+(c||'')}
 function setGs(){}
 
@@ -528,22 +622,23 @@ function queueNotes(){clearTimeout(noteTimer);noteTimer=setTimeout(()=>{ls.set('
 /* ---------- Workout ---------- */
 function renderHero(){
   const d=PG[view],tot=d.ex.reduce((a,e)=>a+setsFor(e)+e.drops,0);
-  $('#h-eye').textContent=`Block ${state.block} · Cycle ${state.cycle} of ${state.blockCycles} · Week ${state.week} of 5`;
+  $('#h-eye').textContent=`Block ${state.block} · Cycle ${state.cycle} of ${state.blockCycles} · Week ${state.week} of ${WEEKS()}`;
   $('#h-title').textContent=d.name;
-  const tg=$('#h-tag');tg.textContent=isEasy()?'Easy week':'Build week';tg.className='tag'+(isEasy()?' easy':'');
+  const tg=$('#h-tag');tg.textContent=isEasy()?(meta().template==='w531'?'Deload week':'Easy week'):'Build week';tg.className='tag'+(isEasy()?' easy':'');
   $('#h-ex').textContent=d.ex.length;$('#h-min').textContent=`≈${estMin(d)} / ${d.mins}`;
   $('#chips').innerHTML=PG.map((x,i)=>`<button data-day="${i}" aria-pressed="${i===view}">${x.label}${i===state.dayIdx?' <span class="next">· Next</span>':''}<small>${esc(x.name)}</small></button>`).join('');
   const cue=$('#cue');cue.className='cue'+(blockDone()?' alert':'');
-  cue.textContent=blockDone()?`Block ${state.block} is done: you've finished ${state.blockCycles} cycles. Time to rotate exercises. Go to Admin and start a new block.`
-    :isEasy()?'Easy week: weights shown at about 85%. Stop 3+ reps short. Nothing here changes your targets.'
+  cue.textContent=!d.ex.length?'No exercises on this day yet. Add them in Admin › Exercises.':blockDone()?`Block ${state.block} is done: you've finished ${state.blockCycles} cycles. Time to rotate exercises. Go to Admin and start a new block.`
+    :isEasy()?(d.ex.some(is531)?'Deload week: light 5s at 40 / 50 / 60% of training max. Nothing here changes your targets.':'Easy week: weights shown at about 85%. Stop 3+ reps short. Nothing here changes your targets.')
     :view===state.dayIdx?`${today()}. Beat last time by one rep or one step of weight on at least one set.`
     :`This isn't your next day (${PG[state.dayIdx].label}). Saving logs it and moves Next to the day after this one.`;
   updateCount(tot);
 }
 function rowHTML(e,k,i){
   const v=(dd()[e.id]||{})[k+i]||{},tw=k==='m'?targetW(e,i):null;
-  const ph=k==='m'?(tw!=null?fmt(tw):(e.bw?'0':'lb')):'lb',rp=k==='m'?`${e.lo}–${e.hi}`:'reps';
-  const lab=k==='m'?`Set ${i+1}<small>${e.lo}–${e.hi} reps</small>`:`Drop ${i+1}<small>~25% lighter</small>`;
+  const ph=k==='m'?(tw!=null?fmt(tw):(e.bw?'0':'lb')):'lb';let rp=k==='m'?`${e.lo}–${e.hi}`:'reps';
+  let lab=k==='m'?`Set ${i+1}<small>${e.lo}–${e.hi} reps</small>`:`Drop ${i+1}<small>~25% lighter</small>`;
+  if(k==='m'&&is531(e)){const w=wave(state.week)[i]||[0,0],plus=i===2&&!isEasy()?'+':'';rp=`${w[1]}${plus}`;lab=`Set ${i+1}<small>${Math.round(w[0]*100)}% × ${w[1]}${plus}</small>`}
   const al=`${esc(e.name)} ${k==='m'?'set':'drop'} ${i+1}`;
   return `<div class="row${k==='d'?' drop':''}"><div class="lab">${lab}</div>
   <input inputmode="decimal" aria-label="${al} weight" data-ex="${e.id}" data-k="${k}" data-i="${i}" data-f="w" placeholder="${esc(ph)}" value="${esc(v.w??'')}">
@@ -553,9 +648,9 @@ function rowHTML(e,k,i){
 function renderList(){
   $('#list').innerHTML=PG[view].ex.map((e,n)=>{
     const t=state.targets[e.id],tw=targetW(e,0),last=state.last[e.id];
-    const tgt=tw!=null?`<b>${fmt(tw)} lb × ${e.lo}–${e.hi}</b>`:`<b>Pick a weight × ${e.lo}–${e.hi}</b>`;
+    const tgt=is531(e)?(t&&t.tm?`<b>TM ${fmt(t.tm)} · ${[0,1,2].map(i=>fmt(targetW(e,i))).join(' / ')} lb</b>`:'<b>Training max not set yet</b>'):tw!=null?`<b>${fmt(tw)} lb × ${e.lo}–${e.hi}</b>`:`<b>Pick a weight × ${e.lo}–${e.hi}</b>`;
     let rows='';for(let i=0;i<setsFor(e);i++)rows+=rowHTML(e,'m',i);for(let i=0;i<e.drops;i++)rows+=rowHTML(e,'d',i);
-    const note=isEasy()?'Easy week: no progression.':(t&&t.note?t.note:(e.bw?'Log added weight; 0 = bodyweight.':`First time: pick a weight you can do for about ${e.hi} reps with 1–2 left.`));
+    const note=isEasy()?(is531(e)?'Deload: the training max does not change.':'Easy week: no progression.'):(t&&t.note?t.note:is531(e)?'First time: log your three sets; the training max is worked out from your top set.':(e.bw?'Log added weight; 0 = bodyweight.':`First time: pick a weight you can do for about ${e.hi} reps with 1–2 left.`));
     return `<article class="ex"><div class="ex-h"><div class="num">${String(n+1).padStart(2,'0')}</div><div><h3>${esc(e.name)}</h3><div class="mg">${esc(e.mg)}</div></div></div>
     <div class="tline"><span>Target ${tgt}</span><span>Last <b>${last?esc(last):'—'}</b></span></div>
     <div class="colh"><span></span><span>Weight · lb</span><span>Reps</span><span></span></div>
@@ -592,12 +687,18 @@ function updateCount(tot){
   $('#save').disabled=!n||saving||mode==='connecting';
   if(!saving&&!syncing)$('#s-msg').textContent=mode==='connecting'?'Loading your log…':(n?`Saves ${d.label} · ${d.name}`:'Enter reps to log a set');
 }
-function advance(s,di){const L=PG.length,n={...s,dayIdx:(di+1)%L};if(di===L-1){n.week=s.week+1;if(n.week>5){n.week=1;n.cycle=s.cycle+1}}return n}
+function advance(s,di){const L=PG.length,n={...s,dayIdx:(di+1)%L};if(di===L-1){n.week=s.week+1;if(n.week>WEEKS()){n.week=1;n.cycle=s.cycle+1}}return n}
 function progress(s,sets){
   if(isEasy())return s;
   const targets={...s.targets},last={...s.last};
   PG[view].ex.forEach(e=>{
     const main=sets.filter(x=>x.ex===e.id&&x.k==='m');if(!main.length)return;
+    if(is531(e)){const top=main[main.length-1];last[e.id]=main.map(x=>`${fmt(x.w)}×${x.r}`).join(', ');
+      let tm=(targets[e.id]&&targets[e.id].tm)||null;
+      if(!tm){const pc=wave(s.week)[Math.min(2,main.length-1)][0];tm=rnd(top.w/pc,5)}
+      let note=`Training max ${fmt(tm)} lb.`;
+      if(s.week===3){const need=wave(3)[2][1];if(top.r>=need){tm+=e.inc;note=`Top set ${top.r} reps. Training max up ${fmt(e.inc)} lb to ${fmt(tm)} for next cycle.`}else note=`Top set ${top.r} < ${need}: training max held at ${fmt(tm)} lb.`}
+      targets[e.id]={tm,w:[],note};return}
     const ws=main.map(x=>x.w),same=ws.every(w=>w===ws[0]),hit=main.length>=setsFor(e)&&main.every(x=>x.r>=e.hi);
     last[e.id]=same?`${fmt(ws[0])} × ${main.map(x=>x.r).join(', ')}`:main.map(x=>`${fmt(x.w)}×${x.r}`).join(', ');
     targets[e.id]=same&&hit?{w:Array(setsFor(e)).fill(ws[0]+e.inc),note:`All sets hit ${e.hi}. Up ${fmt(e.inc)} lb.`}
@@ -609,16 +710,16 @@ async function save(){
   const {sets,errs}=collect();
   if(errs.length){$('#s-msg').textContent='Add a weight for: '+errs.join(', ');return}
   if(!sets.length)return;
-  if(!tokenOk()&&ls.get('tfc-hint')&&navigator.onLine)signIn().then(()=>flush()).catch(()=>{});  /* reconnect inside the Save tap */
+  if(FA.mode==='gis'&&!tokenOk()&&ls.get('tfc-hint')&&navigator.onLine)signIn().then(()=>flush()).catch(()=>{});  /* pop-up fallback only: reconnect inside the Save tap */
   saving=true;$('#save').disabled=true;$('#s-msg').textContent='Saving…';
   const d=PG[view],prev=clone(state),sn={};d.ex.forEach(e=>{if((notes[e.id]||'').trim())sn[e.id]=notes[e.id].trim()});
-  const doc={ts:Date.now(),date:today(),block:state.block,cycle:state.cycle,week:state.week,easy:isEasy(),day:d.key,dayName:d.name,sets,notes:sn,prev};
+  const doc={ts:Date.now(),date:today(),program:PROGS.active,block:state.block,cycle:state.cycle,week:state.week,easy:isEasy(),day:d.key,dayName:d.name,sets,notes:sn,prev};
   const next=advance(progress(state,sets),view),id='s'+doc.ts;
   try{
     sessions=[{id,...doc},...sessions];ls.set('cpb-sessions',sessions);
     enqueue({t:'append',rows:sessionRows({id,...doc})},true);
     await putState(next);
-    delete draft[d.key];ls.set('cpb-draft',draft);
+    delete draft[dkey(d)];ls.set('cpb-draft',draft);
     view=state.dayIdx;saving=false;renderAll();
     const msg=`Saved ${d.label}. Next: ${PG[state.dayIdx].label} · ${PG[state.dayIdx].name}.`;
     $('#s-msg').textContent=msg;scrollTo({top:0,behavior:'smooth'});
@@ -626,13 +727,13 @@ async function save(){
   }catch(err){saving=false;updateCount();$('#s-msg').textContent=err&&err.code==='quota_exceeded'?'Storage is full. Nothing was saved.':'Couldn’t save on this phone. Your entries are kept; try again.'}
 }
 async function undo(){
-  const s=sessions[0];if(!s||!s.prev)return;
+  const s=sessions[0];if(!s||!s.prev||pidOf(s)!==PROGS.active)return;
   try{sessions=sessions.slice(1);enqueue({t:'write',tabs:['log']},true);await putState({...defState(),...s.prev});flush();ls.set('cpb-sessions',sessions);undoArm=false;view=state.dayIdx;renderAll()}
   catch(e){undoArm=false;renderSessions();$('#hist').insertAdjacentHTML('afterbegin','<p class="empty">Couldn’t undo. Try again.</p>')}
 }
 
 /* ---------- Analytics ---------- */
-function curSessions(){return hf==='cur'?sessions.filter(s=>(s.block||1)===state.block):sessions}
+function curSessions(){const m=mySessions();return hf==='cur'?m.filter(s=>(s.block||1)===state.block):m}
 function weeklyPlan(){
   const d={},f={};PG.forEach(day=>day.ex.forEach(e=>{const n=setsFor(e);(e.m||[]).forEach(m=>{d[m]=(d[m]||0)+n;f[m]=(f[m]||0)+n});(e.ind||[]).forEach(m=>{f[m]=(f[m]||0)+n*.5})}));
   return {d,f};
@@ -747,7 +848,7 @@ function renderSessions(){
   const list=curSessions();
   if(!list.length){$('#hist').innerHTML=`<div class="empty">${hf==='cur'?`No sessions in Block ${state.block} yet.`:'No sessions yet.'} Your saves show up here.</div>`;return}
   $('#hist').innerHTML=list.slice(0,60).map(s=>{
-    const main=(s.sets||[]).filter(x=>x.k==='m').length,drops=(s.sets||[]).length-main,top=s===sessions[0];
+    const main=(s.sets||[]).filter(x=>x.k==='m').length,drops=(s.sets||[]).length-main,top=s===sessions[0]&&pidOf(s)===PROGS.active;
     const ns=Object.entries(s.notes||{}).map(([id,t])=>`<li class="nt">${esc((exOf(id)||{name:(s.sets.find(x=>x.ex===id)||{}).name||'Note'}).name)}: ${esc(t)}</li>`).join('');
     return `<details class="hist"${top&&undoArm?' open':''}><summary><small>${esc(s.date)} · Block ${esc(s.block||1)} · Cycle ${esc(s.cycle)} · Week ${esc(s.week)}${s.easy?' · Easy':''}</small><h3>${esc(s.dayName)}</h3><small>${main} main sets${drops?` · ${drops} drops`:''}</small></summary>
     <ul>${(s.sets||[]).map(x=>`<li class="${x.k==='d'?'d':''}"><span>${esc(x.name)} · ${x.k==='d'?'Drop':'Set'} ${Number(x.i)+1}</span><span>${esc(fmt(Number(x.w)))} × ${esc(x.r)}</span></li>`).join('')}${ns}</ul>
@@ -763,6 +864,7 @@ function renderProgram(){
 /* ---------- Admin ---------- */
 function renderAdminBlock(){
   $('#a-blockinfo').textContent=`Block ${state.block}, started ${new Date(state.blockStart||Date.now()).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}. Now on cycle ${state.cycle}, week ${state.week}.`;
+  $('#a-week').innerHTML=Array.from({length:WEEKS()},(_,i)=>`<option value="${i+1}">Week ${i+1}${i+1===DELOAD()?(meta().template==='w531'?' (deload)':' (easy)'):''}</option>`).join('');
   $('#a-cycles').value=state.blockCycles;$('#a-cycle').value=state.cycle;$('#a-week').value=String(state.week);
   $('#a-day').innerHTML=PG.map((d,i)=>`<option value="${i}"${i===state.dayIdx?' selected':''}>${d.label} · ${esc(d.name)}</option>`).join('');
 }
@@ -779,7 +881,8 @@ function renderAdminEx(){
       <label class="fld">Label<input data-e="${i}" data-p="mg" value="${esc(e.mg)}"></label>
       <label class="fld">Counts as<select data-e="${i}" data-p="m0">${sel((e.m||[])[0])}</select></label>
       <label class="fld">Also counts<select data-e="${i}" data-p="m1">${sel((e.m||[])[1],1)}</select></label>
-      <label class="fld">${isProg(e)?`Sets · auto (${setsFor(e)} this week)`:'Sets (min 3)'}<input data-e="${i}" data-p="sets" type="number" inputmode="numeric" min="3" value="${e.sets}"${isProg(e)?' disabled title="Set by volume progression"':''}></label>
+      <label class="fld">Progression<select data-e="${i}" data-p="p"><option value="">Double progression</option><option value="531"${is531(e)?' selected':''}>5/3/1 main lift</option></select></label>
+      <label class="fld">${is531(e)?'Sets · 5/3/1 (3)':isProg(e)?`Sets · auto (${setsFor(e)} this week)`:'Sets (min 3)'}<input data-e="${i}" data-p="sets" type="number" inputmode="numeric" min="3" value="${e.sets}"${is531(e)?' disabled title="5/3/1 uses 3 sets"':isProg(e)?' disabled title="Set by volume progression"':''}></label>
       <label class="fld">Reps low<input data-e="${i}" data-p="lo" type="number" inputmode="numeric" value="${e.lo}"></label>
       <label class="fld">Reps high<input data-e="${i}" data-p="hi" type="number" inputmode="numeric" value="${e.hi}"></label>
       <label class="fld">Drop sets<select data-e="${i}" data-p="drops">${[0,1,2].map(n=>`<option${n===e.drops?' selected':''}>${n}</option>`).join('')}</select></label>
@@ -792,12 +895,13 @@ function renderAdminEx(){
 function renderAdminTg(){
   tgPending=tgPending||{targets:clone(state.targets),last:clone(state.last)};
   $('#a-tg').innerHTML=PG.map(d=>`<h3 style="font-size:19px;margin:14px 0 4px">${d.label} · ${esc(d.name)}</h3>`+d.ex.map(e=>{
-    const t=tgPending.targets[e.id],w=t&&t.w?t.w[0]:'';
-    return `<div class="trow"><span>${esc(e.name)}<small>${tgPending.last[e.id]?'Last '+esc(tgPending.last[e.id]):'No history'}</small></span><input inputmode="decimal" aria-label="${esc(e.name)} target weight" data-tw="${e.id}" placeholder="lb" value="${esc(w===''?'':fmt(w))}"><button class="btn ghost" data-tr="${e.id}">Reset</button></div>`}).join('')).join('');
+    const t=tgPending.targets[e.id],w=is531(e)?(t&&t.tm?t.tm:''):(t&&t.w?t.w[0]:'');
+    return `<div class="trow"><span>${esc(e.name)}${is531(e)?' · training max':''}<small>${tgPending.last[e.id]?'Last '+esc(tgPending.last[e.id]):'No history'}</small></span><input inputmode="decimal" aria-label="${esc(e.name)} ${is531(e)?'training max':'target weight'}" data-tw="${e.id}" placeholder="${is531(e)?'TM lb':'lb'}" value="${esc(w===''?'':fmt(w))}"><button class="btn ghost" data-tr="${e.id}">Reset</button></div>`}).join('')).join('');
 }
 function renderAdminSync(){
   $('#g-url').value=syncCfg.url||'';
-  $('#g-signin').textContent=tokenOk()?'Signed in ✓':'Sign in with Google';
+  $('#g-signin').textContent=signedIn()?'Signed in ✓':'Sign in with Google';
+  const gv=$('#g-ver');if(gv)gv.textContent=`App version ${self.TFC_VERSION||'?'} · sign-in: ${FA.mode==='broker'?'FitCo sign-in server':'Google pop-up (1 hour)'}${FA.lastError()==='expired'?' · Google ended the last sign-in (weekly in Testing mode)':''}`;
   $('#g-msg').textContent=(queue.length?`${queue.length} change${queue.length>1?'s':''} waiting to upload. `:'')+(syncCfg.lastAt?`Last upload ${new Date(syncCfg.lastAt).toLocaleString()}.`:'Nothing uploaded yet.')+(syncCfg.msg?' '+syncCfg.msg:'');
 }
 function renderAdminProg(src){
@@ -814,38 +918,55 @@ function readProg(){
 }
 function drawPreview(x){
   const keep=settings;settings=x;
-  const rows=[1,2,3].map(b=>`<tr><td>Block ${b}</td>${[1,2,3,4,5].map(w=>`<td class="n"${b===state.block&&w===state.week?' style="color:var(--lime);font-weight:700"':''}>${x.vp.on?vpSets(w,b):'—'}</td>`).join('')}</tr>`).join('');
-  $('#p-prev').innerHTML=`<thead><tr><th></th>${[1,2,3,4].map(w=>`<th>Wk ${w}</th>`).join('')}<th>Wk 5 easy</th></tr></thead><tbody>${rows}</tbody>`;
+  const wks=Array.from({length:WEEKS()},(_,i)=>i+1);
+  const rows=[1,2,3].map(b=>`<tr><td>Block ${b}</td>${wks.map(w=>`<td class="n"${b===state.block&&w===state.week?' style="color:var(--lime);font-weight:700"':''}>${x.vp.on?vpSets(w,b):'—'}</td>`).join('')}</tr>`).join('');
+  $('#p-prev').innerHTML=`<thead><tr><th></th>${wks.map(w=>`<th>Wk ${w}${w===DELOAD()?' easy':''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
   settings=keep;
 }
-function renderAdmin(){renderAdminBlock();renderAdminProg();renderAdminEx();renderAdminTg();renderAdminSync()}
-function renderAll(){renderHero();renderList();renderProgram();if(tab==='history')renderDash();if(tab==='admin')renderAdmin()}
+function renderAdmin(){renderAdminProgs();renderAdminBlock();renderAdminProg();renderAdminEx();renderAdminTg();renderAdminSync()}
+let HOWTO0=null;
+function renderProgBar(){const sel=$('#prog-sel');if(!sel)return;sel.innerHTML=progList().map(m=>`<option value="${esc(m.id)}"${m.id===PROGS.active?' selected':''}>${esc(m.name)}</option>`).join('')}
+function renderHowTo(){const how=$('#howto');if(!how)return;if(HOWTO0==null)HOWTO0=how.innerHTML;const tp=meta().template;
+  how.innerHTML=tp==='cpb'?HOWTO0:(TEMPLATES[tp]?TEMPLATES[tp].howto:BLANK_HOWTO).map(x=>`<li>${esc(x)}</li>`).join('')}
+function renderAdminProgs(){
+  $('#pg-list').innerHTML=progList().map(m=>{const b=allBundles().find(x=>x.meta.id===m.id),st=b.state,n=mySessionsFor(m.id).length;
+    return `<div class="pgrow"><div class="n"><b>${esc(m.name)}</b><small>${m.id===PROGS.active?'Active · ':''}${b.PG.length} days · Block ${st.block}, cycle ${st.cycle}, week ${st.week} of ${m.weeks||5} · ${n} session${n===1?'':'s'} logged</small></div>
+    ${m.id===PROGS.active?'<span class="pill ok">Active</span>':`<button class="btn" data-pgsw="${esc(m.id)}">Switch</button>`}<button class="ib" data-pgren="${esc(m.id)}" aria-label="Rename ${esc(m.name)}">✎</button></div>`}).join('');
+  const tp=$('#pg-tpl').value;$('#pg-days-f').hidden=tp!=='blank';$('#pg-name').placeholder=TEMPLATES[tp]?TEMPLATES[tp].name:'My program';
+}
+const mySessionsFor=id=>sessions.filter(s=>pidOf(s)===id);
+function renderAll(){renderProgBar();renderHowTo();renderHero();renderList();renderProgram();if(tab==='history')renderDash();if(tab==='admin')renderAdmin()}
 
 /* ---------- Google sign-in + Sheets storage (standalone) ----------
    The Google Sheet is the database. Local copies (localStorage) keep the app usable offline.
    Every change is queued; flush() uploads the queue when online and signed in. */
 const API='https://sheets.googleapis.com/v4/spreadsheets/';
 const SCOPE='https://www.googleapis.com/auth/spreadsheets';
-const T={prog:'TFC Program',log:'TFC Log',tg:'TFC Targets',notes:'TFC Notes',set:'TFC Settings',sum:'TFC Summary'};
+const T={prog:'TFC Program',log:'TFC Log',tg:'TFC Targets',notes:'TFC Notes',set:'TFC Settings',sum:'TFC Summary',progs:'TFC Programs'};
 const HEAD={
-  prog:['Day key','Day label','Day name','Minutes','Exercise ID','Exercise','Label','Muscle','Also counts','Indirect (counts half)','Sets','Reps low','Reps high','Drop sets','Weight step lb','Bodyweight','Swap options'],
-  log:['Session ID','Timestamp','Date','Block','Cycle','Week','Easy week','Day key','Day','Exercise ID','Exercise','Muscle','Type','Set #','Weight lb','Reps','Bodyweight','Session note'],
-  tg:['Exercise ID','Exercise','Target weights lb (per set)','Progression note','Last result'],
+  prog:['Day key','Day label','Day name','Minutes','Exercise ID','Exercise','Label','Muscle','Also counts','Indirect (counts half)','Sets','Reps low','Reps high','Drop sets','Weight step lb','Bodyweight','Swap options','Progression','Program ID'],
+  log:['Session ID','Timestamp','Date','Block','Cycle','Week','Easy week','Day key','Day','Exercise ID','Exercise','Muscle','Type','Set #','Weight lb','Reps','Bodyweight','Session note','Program'],
+  tg:['Exercise ID','Exercise','Target weights lb (per set; TM = 5/3/1 training max)','Progression note','Last result','Program ID'],
   notes:['Exercise ID','Exercise','Note'],
-  set:['Setting','Value','What it means']
+  set:['Setting','Value','What it means'],
+  progs:['Program ID','Name','Template','Active','Block','Cycles per block','Block start','Cycle','Week','Next day','Weeks per cycle','Easy/deload week','Settings (JSON)','Created']
 };
-let queue=ls.get('tfc-queue')||[],token=null,tokenExp=0,tokenClient=null,flushing=false;
+let queue=ls.get('tfc-queue')||[],flushing=false;
+const FA=window.FitcoAuth;
 function sheetId(u){const m=String(u||'').match(/\/d\/([a-zA-Z0-9_-]{20,})/);return m?m[1]:(/^[a-zA-Z0-9_-]{30,}$/.test(String(u||'').trim())?String(u).trim():null)}
 const q=t=>`'${String(t).replace(/'/g,"''")}'`;
-const tokenOk=()=>!!token&&Date.now()<tokenExp;
+/* Shared FitCo sign-in (auth.js): broker mode renews 1-hour tokens with a plain request, so refresh,
+   reopen and background never sign him out. signedIn() = a live token or a session that renews itself. */
+const tokenOk=()=>!!FA.token();
+const signedIn=()=>tokenOk()||FA.hasSession();
 function say(t,c){$('#s-msg').textContent=t;$('#g-msg').textContent=t;pill(c)}
 function pill(force){
-  if(!navigator.onLine)return setSync(queue.length?`Offline · ${queue.length} waiting`:'Offline','warn');
+  if(!navigator.onLine)return setSync(queue.length?`Offline · ${queue.length}`:'Offline','warn');
   if(!CFG.clientId||/PASTE/.test(CFG.clientId))return setSync('Setup needed','warn');
-  if(!tokenOk())return setSync(queue.length?`Sign in · ${queue.length} waiting`:'Sign in','warn');
-  if(flushing)return setSync('Uploading…','');
+  if(!signedIn())return setSync(queue.length?`Sign in · ${queue.length}`:'Sign in','warn');
+  if(flushing)return setSync(`↑ ${queue.length}`,'');
   if(queue.length)return setSync(`${queue.length} waiting`,'warn');
-  setSync(force==='warn'?'Check Admin':'Saved to sheet',force==='warn'?'warn':'ok');
+  setSync(force==='warn'?'Check Admin':'Synced ✓',force==='warn'?'warn':'ok');
 }
 function authMsg(e){const t=(e&&(e.type||e.error||e.code))||'';
   if(t==='popup_closed'||t==='popup_failed_to_open')return 'Google sign-in was closed or blocked. Tap Sign in again; allow pop-ups for this site if asked.';
@@ -853,28 +974,22 @@ function authMsg(e){const t=(e&&(e.type||e.error||e.code))||'';
   if(t==='nogis')return 'Google sign-in didn’t load. Check your connection and reopen the app.';
   if(t==='noclient')return 'This app has no Google client ID yet. Put it in config.js (see PLAN.md, Part 3).';
   return 'Google sign-in failed'+(e&&e.message?': '+e.message:'.');}
-function initAuth(){
-  if(tokenClient)return true;
-  if(!CFG.clientId||/PASTE/.test(CFG.clientId))return false;
-  if(!(window.google&&google.accounts&&google.accounts.oauth2))return false;
-  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SCOPE,callback:()=>{}});return true;
+function signIn(){
+  if(!CFG.clientId||/PASTE/.test(CFG.clientId))return Promise.reject({type:'noclient'});
+  ls.set('cpb-draft',draft);persistLocal();
+  if(FA.mode==='broker'){setSync('Opening Google…','');FA.signIn();return new Promise(()=>{})}   /* leaves the page; comes back signed in */
+  return FA.signIn().then(t=>{ls.set('tfc-hint',1);pill();return t}).catch(e=>Promise.reject({type:e.code||'signin',message:e.message}));
 }
-function signIn(){return new Promise((res,rej)=>{
-  if(!CFG.clientId||/PASTE/.test(CFG.clientId))return rej({type:'noclient'});
-  if(!initAuth())return rej({type:'nogis'});
-  tokenClient.callback=r=>{if(r.error)return rej(r);token=r.access_token;tokenExp=Date.now()+(Number(r.expires_in||3600)-120)*1000;ls.set('tfc-hint',1);pill();res(token)};
-  tokenClient.error_callback=e=>rej(e);
-  tokenClient.requestAccessToken({prompt:ls.get('tfc-hint')?'':'consent'});   /* must run inside a tap */
-})}
-function signOut(){if(token&&window.google&&google.accounts)google.accounts.oauth2.revoke(token,()=>{});token=null;tokenExp=0;ls.set('tfc-hint',0);pill();renderAdminSync();$('#g-msg').textContent='Signed out. Your data stays in the sheet and on this phone.'}
+function signOut(){FA.signOut();ls.set('tfc-hint',0);pill();renderAdminSync();$('#g-msg').textContent='Signed out of both FitCo apps. Your data stays in the sheet and on this phone.'}
 async function afterSignIn(){if(queue.length)await flush();else await loadAll(false);renderAdminSync()}
-function withAuth(fn){if(tokenOk())return fn();signIn().then(fn).catch(e=>say(authMsg(e),'warn'))}
+function withAuth(fn){if(signedIn())return fn();signIn().then(fn).catch(e=>say(authMsg(e),'warn'))}
 
 async function gfetch(path,opt={}){
   const id=sheetId(syncCfg.url);if(!id)throw {code:'nosheet'};
-  if(!tokenOk())throw {code:'auth'};
-  const r=await fetch(API+id+path,{...opt,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
-  if(r.status===401){token=null;tokenExp=0;throw {code:'auth'}}
+  let tok=FA.token();
+  if(!tok){try{tok=await FA.ensure()}catch(e){throw {code:e.code==='signin'?'auth':'net'}}}
+  const r=await fetch(API+id+path,{...opt,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}});
+  if(r.status===401){FA.invalidate();throw {code:'auth'}}
   if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw {code:'http',status:r.status,message:(j.error&&j.error.message)||r.statusText}}
   return r.json();
 }
@@ -887,27 +1002,43 @@ const yes=v=>v===true||/^(y|yes|true|1)$/i.test(String(v).trim());
 const num=(v,d)=>{const n=parseFloat(v);return isNaN(n)?d:n};
 const list=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
 function rowsFor(k){
-  if(k==='prog')return [HEAD.prog,...PG.flatMap(d=>d.ex.map(e=>[d.key,d.label,d.name,d.mins,e.id,e.name,e.mg||'',(e.m||[])[0]||'',(e.m||[])[1]||'',(e.ind||[]).join(', '),e.sets,e.lo,e.hi,e.drops,e.inc,e.bw?'Yes':'No',(e.alts||[]).join(', ')]))];
-  if(k==='tg'){const ids=new Set([...Object.keys(state.targets||{}),...Object.keys(state.last||{})]);return [HEAD.tg,...[...ids].map(id=>{const t=state.targets[id]||{},e=exOf(id);return [id,e?e.name:'',(t.w||[]).join(', '),t.note||'',state.last[id]||'']})]}
-  if(k==='notes')return [HEAD.notes,...Object.entries(notes).filter(([,v])=>String(v).trim()).map(([id,v])=>[id,(exOf(id)||{}).name||'',v])];
+  if(k==='prog')return [HEAD.prog,...allBundles().flatMap(b=>b.PG.flatMap(d=>d.ex.length?d.ex.map(e=>[d.key,d.label,d.name,d.mins,e.id,e.name,e.mg||'',(e.m||[])[0]||'',(e.m||[])[1]||'',(e.ind||[]).join(', '),e.sets,e.lo,e.hi,e.drops,e.inc,e.bw?'Yes':'No',(e.alts||[]).join(', '),e.p||'',b.meta.id==='cpb'?'':b.meta.id])
+    :[[d.key,d.label,d.name,d.mins,'','','','','','','','','','','','','','',b.meta.id==='cpb'?'':b.meta.id]]))];   /* a day with no exercises yet keeps a placeholder row */
+  if(k==='tg')return [HEAD.tg,...allBundles().flatMap(b=>{const st=b.state,ids=new Set([...Object.keys(st.targets||{}),...Object.keys(st.last||{})]);
+    return [...ids].map(id=>{const t=st.targets[id]||{},e=exOfAny(id);return [id,e?e.name:'',t.tm?`TM ${t.tm}`:(t.w||[]).join(', '),t.note||'',st.last[id]||'',b.meta.id==='cpb'?'':b.meta.id]})})];
+  if(k==='notes')return [HEAD.notes,...Object.entries(notes).filter(([,v])=>String(v).trim()).map(([id,v])=>[id,(exOfAny(id)||{}).name||'',v])];
+  if(k==='progs')return [HEAD.progs,...allBundles().map(b=>{const st=b.state,m=b.meta;return [m.id,m.name,m.template||'',m.id===PROGS.active?'Yes':'No',st.block,st.blockCycles,ymd(st.blockStart||Date.now()),st.cycle,st.week,st.dayIdx,m.weeks||5,m.deload||m.weeks||5,JSON.stringify(b.settings),m.created||'']})];
   if(k==='set'){const g=settings.goal,v=settings.vp;return [HEAD.set,
     ['block',state.block,'Block number'],['blockCycles',state.blockCycles,'Cycles per block (each cycle = 4 build weeks + 1 easy week)'],['blockStart',ymd(state.blockStart||Date.now()),'Date this block started'],
     ['cycle',state.cycle,'Current cycle'],['week',state.week,'Current week, 1-5 (5 = easy week)'],['nextDay',state.dayIdx,'Next training day, counted from 0 in TFC Program order'],
     ['goal',g.name,'Goal name'],['goalMin',g.min,'Weekly sets per muscle, low end of target'],['goalMax',g.max,'Weekly sets per muscle, high end of target'],
-    ['vpOn',v.on?'Yes':'No','Volume progression on/off'],['vpStart',v.start,'Starting sets per exercise'],['vpStep',v.step,'Sets added each step'],['vpEvery',v.every,'Add sets every N build weeks'],['vpBlockStep',v.blockStep,'Extra starting sets per new block'],['vpMuscles',(v.muscles||[]).join(', '),'Muscles that get volume progression']]}
+    ['vpOn',v.on?'Yes':'No','Volume progression on/off'],['vpStart',v.start,'Starting sets per exercise'],['vpStep',v.step,'Sets added each step'],['vpEvery',v.every,'Add sets every N build weeks'],['vpBlockStep',v.blockStep,'Extra starting sets per new block'],['vpMuscles',(v.muscles||[]).join(', '),'Muscles that get volume progression'],['program',PROGS.active,'Active program ID (all programs are listed in TFC Programs)']]}
   if(k==='log')return [HEAD.log,...[...sessions].sort((a,b)=>a.ts-b.ts).flatMap(sessionRows)];
   if(k==='sum')return buildRows();
   return [];
 }
-function sessionRows(s){return (s.sets||[]).map(x=>[s.id,s.ts,ymd(s.ts),s.block||1,s.cycle,s.week,s.easy?'Yes':'No',s.day,s.dayName,x.ex,x.name,x.m||'',x.k==='d'?'Drop':'Set',Number(x.i)+1,+x.w,+x.r,x.bw?'Yes':'No',Number(x.i)===0&&x.k==='m'?((s.notes||{})[x.ex]||''):''])}
+function sessionRows(s){return (s.sets||[]).map(x=>[s.id,s.ts,ymd(s.ts),s.block||1,s.cycle,s.week,s.easy?'Yes':'No',s.day,s.dayName,x.ex,x.name,x.m||'',x.k==='d'?'Drop':'Set',Number(x.i)+1,+x.w,+x.r,x.bw?'Yes':'No',Number(x.i)===0&&x.k==='m'?((s.notes||{})[x.ex]||''):'',pidOf(s)==='cpb'?'':pidOf(s)])}
 const body=rows=>(rows||[]).slice(1).filter(r=>r&&r.some(c=>String(c??'').trim()!==''));
-function parseProg(rows){const days=[],by={};body(rows).forEach(r=>{const k=String(r[0]||'').trim();if(!k)return;let d=by[k];if(!d){d=by[k]={key:k,label:String(r[1]||k),name:String(r[2]||''),mins:num(r[3],60),ex:[]};days.push(d)}
-  d.ex.push({id:String(r[4]||newId()),name:String(r[5]||'Exercise'),mg:String(r[6]||''),m:[r[7],r[8]].map(x=>String(x||'').trim()).filter(Boolean),ind:list(r[9]),sets:Math.max(3,num(r[10],3)),lo:num(r[11],8),hi:num(r[12],12),drops:num(r[13],0),inc:num(r[14],5),bw:yes(r[15])?1:0,alts:list(r[16])})});return days}
-function parseTg(rows){const targets={},last={};body(rows).forEach(r=>{const id=String(r[0]||'').trim();if(!id)return;const w=list(r[2]).map(Number).filter(n=>!isNaN(n));if(w.length)targets[id]={w,note:String(r[3]||'')};if(String(r[4]||'').trim())last[id]=String(r[4])});return {targets,last}}
+/* Rows with a blank Program ID belong to the Chest Priority Block ("cpb"): everything written before tfc-v6. */
+const pidCol=v=>String(v??'').trim()||'cpb';
+function parseProg(rows){const by={};body(rows).forEach(r=>{const k=String(r[0]||'').trim();if(!k)return;const P=by[pidCol(r[18])]||(by[pidCol(r[18])]={days:[],map:{}});
+  let d=P.map[k];if(!d){d=P.map[k]={key:k,label:String(r[1]||k),name:String(r[2]||''),mins:num(r[3],60),ex:[]};P.days.push(d)}
+  if(!String(r[4]??'').trim()&&!String(r[5]??'').trim())return;   /* placeholder row for an empty day */
+  d.ex.push({id:String(r[4]||newId()),name:String(r[5]||'Exercise'),mg:String(r[6]||''),m:[r[7],r[8]].map(x=>String(x||'').trim()).filter(Boolean),ind:list(r[9]),sets:Math.max(3,num(r[10],3)),lo:num(r[11],8),hi:num(r[12],12),drops:num(r[13],0),inc:num(r[14],5),bw:yes(r[15])?1:0,alts:list(r[16]),...(String(r[17]||'').trim()==='531'?{p:'531'}:{})})});
+  const out={};Object.entries(by).forEach(([pid,P])=>out[pid]=P.days);return out}
+function parseTg(rows){const by={};body(rows).forEach(r=>{const id=String(r[0]||'').trim();if(!id)return;const B=by[pidCol(r[5])]||(by[pidCol(r[5])]={targets:{},last:{}});
+  const c=String(r[2]??'').trim();
+  if(/^TM\s*/i.test(c)){const tm=num(c.replace(/^TM\s*/i,''),NaN);if(!isNaN(tm))B.targets[id]={tm,w:[],note:String(r[3]||'')}}
+  else{const w=list(c).map(Number).filter(n=>!isNaN(n));if(w.length)B.targets[id]={w,note:String(r[3]||'')}}
+  if(String(r[4]||'').trim())B.last[id]=String(r[4])});return by}
+function parseProgs(rows){const out={};body(rows).forEach(r=>{const id=String(r[0]||'').trim();if(!id)return;let st=null;try{st=JSON.parse(String(r[12]||''))}catch(e){}
+  const bs=Date.parse(String(r[6]||''));
+  out[id]={active:yes(r[3]),meta:{id,name:String(r[1]||id),template:String(r[2]||''),weeks:num(r[10],5),deload:num(r[11],num(r[10],5)),created:String(r[13]||'')},
+    state:{block:num(r[4],1),blockCycles:num(r[5],3),...(isNaN(bs)?{}:{blockStart:bs}),cycle:num(r[7],1),week:num(r[8],1),dayIdx:num(r[9],0)},settings:st}});return out}
 function parseNotes(rows){const n={};body(rows).forEach(r=>{const id=String(r[0]||'').trim();if(id&&String(r[2]||'').trim())n[id]=String(r[2])});return n}
 function parseSet(rows){const m={};body(rows).forEach(r=>{m[String(r[0]).trim()]=r[1]});return m}
 function parseLog(rows){const by={},out=[];body(rows).forEach(r=>{const id=String(r[0]||'');if(!id)return;let s=by[id];
-  if(!s){s=by[id]={id,ts:num(r[1],Date.now()),date:new Date(num(r[1],Date.now())).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),block:num(r[3],1),cycle:num(r[4],1),week:num(r[5],1),easy:yes(r[6]),day:String(r[7]||''),dayName:String(r[8]||''),sets:[],notes:{}};out.push(s)}
+  if(!s){s=by[id]={id,program:pidCol(r[18]),ts:num(r[1],Date.now()),date:new Date(num(r[1],Date.now())).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}),block:num(r[3],1),cycle:num(r[4],1),week:num(r[5],1),easy:yes(r[6]),day:String(r[7]||''),dayName:String(r[8]||''),sets:[],notes:{}};out.push(s)}
   const k=String(r[12]).toLowerCase().startsWith('drop')?'d':'m',ex=String(r[9]||'');
   s.sets.push({ex,name:String(r[10]||''),m:String(r[11]||''),k,i:num(r[13],1)-1,w:num(r[14],0),r:num(r[15],0),bw:yes(r[16])?1:0});
   if(String(r[17]||'').trim())s.notes[ex]=String(r[17])});
@@ -923,14 +1054,31 @@ function persistLocal(){ls.set('cpb-state',state);ls.set('cpb-prog3',PG);ls.set(
 
 /* ---- read everything from the sheet ---- */
 async function loadAll(loud){
-  if(!tokenOk()||!sheetId(syncCfg.url)){pill();return}
+  if(!signedIn()||!sheetId(syncCfg.url)){pill();return}
   if(queue.length){await flush();if(queue.length)return}
   try{
-    const r=await gfetch('/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&'+['prog','log','tg','notes','set'].map(k=>'ranges='+enc(q(T[k])+'!A:R')).join('&'));
+    const r=await gfetch('/values:batchGet?valueRenderOption=UNFORMATTED_VALUE&'+['prog','log','tg','notes','set'].map(k=>'ranges='+enc(q(T[k])+'!A:Z')).join('&'));
     const v={};['prog','log','tg','notes','set'].forEach((k,i)=>v[k]=(r.valueRanges[i]||{}).values||[]);
-    const p=parseProg(v.prog);if(p.length)PG=p;
-    applySet(parseSet(v.set));
-    const t=parseTg(v.tg);if(body(v.tg).length){state.targets=t.targets;state.last=t.last}
+    v.progs=[];try{const r2=await gfetch('/values/'+enc(q(T.progs)+'!A:Z')+'?valueRenderOption=UNFORMATTED_VALUE');v.progs=r2.values||[]}catch(e){if(!(e&&e.code==='http'&&e.status===400))throw e}   /* 400 = tab not created yet */
+    const pBy=parseProg(v.prog),tBy=parseTg(v.tg),reg=parseProgs(v.progs),hasTg=body(v.tg).length>0;
+    let activeId=PROGS.active;
+    if(Object.keys(reg).length){const listN={};Object.entries(reg).forEach(([id,x])=>listN[id]={...(PROGS.list[id]||{}),...x.meta});
+      Object.keys(PROGS.list).forEach(id=>{if(!listN[id]&&id==='cpb')listN[id]=PROGS.list[id]});
+      const a=Object.values(reg).find(x=>x.active);activeId=a?a.meta.id:(listN[activeId]?activeId:'cpb');
+      if(activeId!==PROGS.active&&PROGS.list[PROGS.active]){const c=PROGS.list[PROGS.active];c.state=clone(state);c.PG=clone(PG);c.settings=clone(settings)}
+      if(activeId!==PROGS.active){const n=PROGS.list[activeId]||{};state={...defState(),...(n.state||{})};PG=n.PG||PG;settings=normSettings(n.settings)}
+      Object.keys(listN).forEach(id=>{if(id!==activeId&&PROGS.list[id]&&!listN[id].PG){listN[id].PG=PROGS.list[id].PG;listN[id].state=PROGS.list[id].state;listN[id].settings=PROGS.list[id].settings}});
+      PROGS.list=listN;}
+    PROGS.active=activeId;
+    Object.keys(PROGS.list).forEach(id=>{const m=PROGS.list[id],x=reg[id]||{},act=id===activeId;
+      const st={...defState(),...(act?state:(m.state||{})),...(x.state||{})};
+      if(hasTg){const tb=tBy[id]||{targets:{},last:{}};st.targets=tb.targets;st.last=tb.last}
+      const pg=pBy[id]&&pBy[id].length?pBy[id]:(act?PG:(m.PG||[]));
+      const se=normSettings(x.settings||(act?settings:m.settings));
+      if(act){PG=pg;state=st;settings=se;delete m.state;delete m.PG;delete m.settings}else{m.PG=pg;m.state=st;m.settings=se}});
+    saveProgs();
+    const sm=parseSet(v.set);if(!sm.program||String(sm.program)===PROGS.active)applySet(sm);   /* TFC Settings mirrors the active program */
+    if(v.log.length&&(v.log[0]||[]).length<HEAD.log.length&&!queue.some(o=>o.t==='hdr'))setTimeout(()=>enqueue({t:'hdr'}),0);   /* one-time: add the Program column header to TFC Log */
     if(body(v.notes).length||body(v.prog).length)notes=parseNotes(v.notes);
     const lg=parseLog(v.log),local=new Map(sessions.map(s=>[s.id,s]));
     sessions=lg.map(s=>local.get(s.id)&&local.get(s.id).prev?{...s,prev:local.get(s.id).prev}:s);
@@ -970,13 +1118,14 @@ function enqueue(op,silent){
 }
 async function flush(prefix){
   pill();
-  if(flushing||!queue.length||!navigator.onLine||!tokenOk()||!sheetId(syncCfg.url)){if(prefix&&queue.length&&!flushing)$('#s-msg').textContent=prefix+(tokenOk()?' Will upload when online.':' Tap “Sign in” at the top to upload.');return}
+  if(flushing||!queue.length||!navigator.onLine||!signedIn()||!sheetId(syncCfg.url)){if(prefix&&queue.length&&!flushing)$('#s-msg').textContent=prefix+(signedIn()?' Will upload when online.':' Tap “Sign in” at the top to upload.');return}
   flushing=true;pill();
   try{
     while(queue.length){
       const op=queue[0];
       if(op.t==='append')await appendRows(op.rows);
       else if(op.t==='write')await writeTabs(op.tabs);
+      else if(op.t==='hdr')await gfetch('/values/'+enc(q(T.log)+'!A1')+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({values:[HEAD.log]})});
       queue.shift();ls.set('tfc-queue',queue);
     }
     syncCfg={...syncCfg,lastAt:Date.now(),msg:''};ls.set('cpb-sync',syncCfg);
@@ -1006,14 +1155,15 @@ function doImport(){
   notes=clone((d.notes&&d.notes.n)||d.notes||{});sessions=clone(d.sessions||[]);view=state.dayIdx||0;
   persistLocal();closeModal();renderAll();
   queue=[{t:'write',tabs:['prog','log','tg','notes','set','sum']}];ls.set('tfc-queue',queue);
-  if(tokenOk())flush('Imported.');else say('Imported on this phone. Tap “Sign in” at the top to upload it to your sheet.','warn');
+  if(signedIn())flush('Imported.');else say('Imported on this phone. Tap “Sign in” at the top to upload it to your sheet.','warn');
 }
 
 function buildRows(){
   const W=10,R=[],pad=r=>{const a=r.map(v=>v==null?'':(typeof v==='number'?v:String(v)));while(a.length<W)a.push('');return a.slice(0,W)};
-  const list=sessions.filter(s=>(s.block||1)===state.block),st=exStats(list),plan=weeklyPlan(),lw=latestWeek(list);
+  const list=mySessions().filter(s=>(s.block||1)===state.block),st=exStats(list),plan=weeklyPlan(),lw=latestWeek(list);
   R.push([MARK,'Last sync',new Date().toLocaleString()]);
-  R.push(['Goal',settings.goal.name,'Volume progression',vpText()]);R.push(['Block',state.block,'Cycle',`${state.cycle} of ${state.blockCycles}`,'Week',`${state.week} of 5${isEasy()?' (easy)':''}`,'Next day',`${PG[state.dayIdx].label} · ${PG[state.dayIdx].name}`]);
+  R.push(['Program',meta().name,'Other programs',progList().filter(m=>m.id!==PROGS.active).map(m=>m.name).join(', ')||'none']);
+  R.push(['Goal',settings.goal.name,'Volume progression',vpText()]);R.push(['Block',state.block,'Cycle',`${state.cycle} of ${state.blockCycles}`,'Week',`${state.week} of ${WEEKS()}${isEasy()?' (easy)':''}`,'Next day',`${PG[state.dayIdx].label} · ${PG[state.dayIdx].name}`]);
   R.push([]);R.push(['PROGRAM']);R.push(['Day','Exercise','Muscle','Sets this week','Reps','Drop sets','Target lb','Last','Progression note','Exercise notes']);
   PG.forEach(d=>d.ex.forEach(e=>{const t=state.targets[e.id];R.push([`${d.label} · ${d.name} (${d.mins} min)`,e.name,(e.m||[]).join(' + '),setsFor(e),`${e.lo}-${e.hi}`,e.drops,t&&t.w?t.w[0]:'',state.last[e.id]||'',t&&t.note?t.note:'',(notes[e.id]||'').trim()])}));
   R.push([]);R.push(['WEEKLY VOLUME vs '+settings.goal.min+'-'+settings.goal.max+' sets ('+settings.goal.name+')']);R.push(['Muscle','Planned direct','Planned direct + half indirect','Logged direct (latest build week)','Status','Priority']);
@@ -1073,6 +1223,7 @@ document.addEventListener('input',ev=>{
     else if(p==='m1')e.m=[(e.m||[])[0]||'Chest',...(v?[v]:[])];
     else if(p==='alts')e.alts=v.split(',').map(s=>s.trim()).filter(Boolean);
     else if(p==='ind')e.ind=v.split(',').map(s=>s.trim()).map(s=>GROUPS.find(g=>g.toLowerCase()===s.toLowerCase())).filter(Boolean);
+    else if(p==='p'){if(v==='531')e.p='531';else delete e.p;renderAdminEx()}
     else e[p]=v;
     $('#a-msg2').textContent='Unsaved changes';return}
   if(t.id==='a-dlabel'&&edit){edit[aDay].label=t.value.trim()||edit[aDay].label;$('#a-msg2').textContent='Unsaved changes'}
@@ -1082,6 +1233,8 @@ document.addEventListener('input',ev=>{
   if(t.dataset.tw&&tgPending){$('#a-msg3').textContent='Unsaved changes'}
 });
 document.addEventListener('change',ev=>{const t=ev.target;
+  if(t.id==='prog-sel'){const id=t.value,nm=(PROGS.list[id]||{}).name;if(switchProgram(id)){renderAll();if(tab==='admin')renderAdmin();say(`Switched to ${nm}. Other programs are untouched.`,'ok')}return}
+  if(t.id==='pg-tpl'){renderAdminProgs();return}
   if(t.id==='g-file'&&t.files&&t.files[0]){readImport(t.files[0]);t.value='';return}
   if(t.tagName==='SELECT'&&t.dataset.e!=null)t.dispatchEvent(new Event('input',{bubbles:true}));
   if(t.dataset.pm||t.id==='p-on')t.dispatchEvent(new Event('input',{bubbles:true}));
@@ -1106,7 +1259,14 @@ document.addEventListener('click',async ev=>{
   if(b.dataset.hf){hf=b.dataset.hf;pick=null;renderDash();return}
   if(b.id==='lg-more'){lgLimit+=200;renderDash();return}
   if(b.dataset.alt!=null&&modal){modal.pick=+b.dataset.alt;document.querySelectorAll('[data-alt]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#m-custom').value='';return}
-  if(b.dataset.act){const a=b.dataset.act;if(a==='cancel')closeModal();else if(a==='doswap')doSwap();else if(a==='donew')doNewBlock();else if(a==='doimport')doImport();return}
+  if(b.dataset.pgsw){const id=b.dataset.pgsw,nm=(PROGS.list[id]||{}).name;if(switchProgram(id)){renderAll();renderAdmin();$('#pg-msg').textContent=`Switched to ${nm}. Other programs are untouched.`}return}
+  if(b.dataset.pgren){const m=PROGS.list[b.dataset.pgren];if(!m)return;openModal('Rename program',`<label class="fld">Name<input id="m-pgname" value="${esc(m.name)}" maxlength="40"></label>`,[{id:'cancel',label:'Cancel',cls:'ghost'},{id:'dorename',label:'Save',cls:'pri'}],{type:'rename',id:m.id});return}
+  if(b.id==='pg-create'){const tp=$('#pg-tpl').value,name=($('#pg-name').value||'').trim();
+    let days=[];if(tp==='blank'){days=($('#pg-days').value||'').split(',').map(x=>x.trim()).filter(Boolean);if(!days.length){$('#pg-msg').textContent='List at least one day, e.g. Mon, Wed, Fri.';return}if(days.length>7){$('#pg-msg').textContent='Seven days at most.';return}}
+    const id=createProgram(tp,name,days);$('#pg-name').value='';$('#pg-days').value='';renderAll();renderAdmin();
+    $('#pg-msg').innerHTML=`Created ${esc(PROGS.list[id].name)}. ${esc(meta().name)} is still active. <button class="btn" data-pgsw="${esc(id)}">Switch to it now</button>`;return}
+  if(b.dataset.act){const a=b.dataset.act;if(a==='dorename'){const m=PROGS.list[modal.id],v=($('#m-pgname').value||'').trim();if(m&&v){m.name=v;saveProgs();enqueue({t:'write',tabs:['progs','sum']});renderAll();if(tab==='admin')renderAdmin()}closeModal();return}
+    if(a==='cancel')closeModal();else if(a==='doswap')doSwap();else if(a==='donew')doNewBlock();else if(a==='doimport')doImport();return}
   if(b.id==='save'){save();return}
   if(b.id==='undo'){if(undoArm)undo();else{undoArm=true;renderSessions()}return}
   if(b.dataset.aday){aDay=+b.dataset.aday;renderAdminEx();return}
@@ -1128,15 +1288,17 @@ document.addEventListener('click',async ev=>{
   if(b.dataset.tr){delete tgPending.targets[b.dataset.tr];delete tgPending.last[b.dataset.tr];renderAdminTg();$('#a-msg3').textContent='Reset pending. Save targets to apply.';return}
   if(b.id==='a-savetg'){
     document.querySelectorAll('[data-tw]').forEach(inp=>{const e=exOf(inp.dataset.tw),v=inp.value.trim();if(!e||v==='')return;const w=parseFloat(v);if(isNaN(w))return;
-      const cur=tgPending.targets[e.id];if(!cur||!cur.w||cur.w[0]!==w)tgPending.targets[e.id]={w:Array(setsFor(e)).fill(w),note:`Target set by hand: ${fmt(w)} lb.`}});
+      const cur=tgPending.targets[e.id];
+      if(is531(e)){if(!cur||cur.tm!==w)tgPending.targets[e.id]={tm:w,w:[],note:`Training max set by hand: ${fmt(w)} lb.`};return}
+      if(!cur||!cur.w||cur.w[0]!==w)tgPending.targets[e.id]={w:Array(setsFor(e)).fill(w),note:`Target set by hand: ${fmt(w)} lb.`}});
     try{await putState({...state,targets:tgPending.targets,last:tgPending.last});tgPending=null;renderAll();renderAdmin();$('#a-msg3').textContent='Targets saved.'}catch(e){$('#a-msg3').textContent='Couldn’t save. Try again.'}return}
   if(b.id==='g-savecfg'){
     const url=$('#g-url').value.trim();
     if(url&&!sheetId(url)){$('#g-msg').textContent='That doesn’t look like a Google Sheets link.';return}
     await putSync({...syncCfg,url});$('#g-msg').textContent='Sheet link saved.';return}
-  if(b.id==='g-signin'||b.id==='sync'){if(!tokenOk())signIn().then(()=>afterSignIn()).catch(e=>say(authMsg(e),'warn'));else{flush();if(b.id==='g-signin')$('#g-msg').textContent='Already signed in.'}return}
+  if(b.id==='g-signin'||b.id==='sync'){if(!signedIn())signIn().then(()=>afterSignIn()).catch(e=>say(authMsg(e),'warn'));else{flush();if(b.id==='g-signin')$('#g-msg').textContent='Already signed in.'}return}
   if(b.id==='g-signout'){signOut();return}
-  if(b.id==='g-now'){if(!tokenOk()){signIn().then(()=>flush()).catch(e=>say(authMsg(e),'warn'))}else flush();return}
+  if(b.id==='g-now'){if(!signedIn()){signIn().then(()=>flush()).catch(e=>say(authMsg(e),'warn'))}else flush();return}
   if(b.id==='g-reload'){if(queue.length){$('#g-msg').textContent='Upload waiting changes first (Upload now), then reload.';return}withAuth(()=>loadAll(true));return}
   if(b.id==='g-setup'){withAuth(()=>setupTabs());return}
   if(b.id==='g-import'){$('#g-file').click();return}
@@ -1145,9 +1307,19 @@ document.addEventListener('click',async ev=>{
 /* ---------- Start ---------- */
 renderAll();pill();
 addEventListener('online',()=>flush());addEventListener('offline',()=>pill());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pill();if(tokenOk()&&!queue.length&&!saving)loadAll(false);else flush()}});
-(function waitGis(n){if(initAuth()||n>40){pill();if(n<=40&&ls.get('tfc-hint')&&!tokenOk())signIn().then(()=>afterSignIn()).catch(()=>{});return}setTimeout(()=>waitGis(n+1),250)})(0); /* silent re-sign-in on load when consented before: token is memory-only, so a refresh wipes it; prompt:'' renews without a popup while his Google session is alive, failures stay quiet */
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pill();checkUpdate();if(signedIn()&&!queue.length&&!saving)loadAll(false);else flush()}});
+FA.onChange(()=>{pill();if(tab==='admin')renderAdminSync()});
+if(FA.lastError()&&FA.lastError()!=='expired')say(authMsg({type:FA.lastError()}),'warn');
+if(signedIn())afterSignIn().catch(()=>{});
+/* Updates: the worker is network-first and re-checks on every return to the app; a new version takes
+   over and the page reloads itself (drafts and the upload queue are already saved on the phone). */
+let swReg=null,reloading=false;
+function checkUpdate(){if(swReg)swReg.update().catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;const go=()=>{if(reloading)return;reloading=true;ls.set('cpb-draft',draft);location.reload()};
+    if(saving||flushing||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){const iv=setInterval(()=>{if(!saving&&!flushing&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){clearInterval(iv);go()}},2000)}else go()});
+}
 }
 </script>
 </body>
