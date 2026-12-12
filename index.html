@@ -559,9 +559,20 @@ function renderList(){
     return `<article class="ex"><div class="ex-h"><div class="num">${String(n+1).padStart(2,'0')}</div><div><h3>${esc(e.name)}</h3><div class="mg">${esc(e.mg)}</div></div></div>
     <div class="tline"><span>Target ${tgt}</span><span>Last <b>${last?esc(last):'—'}</b></span></div>
     <div class="colh"><span></span><span>Weight · lb</span><span>Reps</span><span></span></div>
-    <div class="rows">${rows}</div><div class="note">${esc(note)}</div>
+    <div class="rows">${rows}</div><div class="acts" style="margin:6px 0 0"><button class="btn ghost" data-fill="${e.id}">Fill weights</button></div><div class="note">${esc(note)}</div>
     <div class="nbox"><label for="n-${e.id}"><span>Notes</span><span data-ns="${e.id}"></span></label><textarea id="n-${e.id}" data-note="${e.id}" placeholder="Seat height, grip, how it felt…">${esc(notes[e.id]||'')}</textarea></div></article>`;
   }).join('');
+}
+function fillWeights(e){
+  const x=dd()[e.id]||(dd()[e.id]={});
+  let base=null;
+  for(let i=0;i<setsFor(e);i++){
+    const tw=targetW(e,i);
+    let w=tw!=null?tw:(x['m'+i]&&x['m'+i].w!=null&&x['m'+i].w!==''?parseFloat(x['m'+i].w):null);
+    if(w!=null&&!isNaN(w)){x['m'+i]={...(x['m'+i]||{}),w:String(fmt(w))};base=w}
+  }
+  for(let i=0;i<e.drops;i++){if(base!=null){const dw=rnd(base*.75,2.5);x['d'+i]={...(x['d'+i]||{}),w:String(fmt(dw))}}}
+  ls.set('cpb-draft',draft);renderList();updateCount();
 }
 function collect(){
   const out=[],errs=[];
@@ -1087,6 +1098,7 @@ document.addEventListener('click',async ev=>{
   if(th&&th.dataset.ls){const k=th.dataset.ls;lgSort={k,d:lgSort.k===k?-lgSort.d:(['ts','w','r','e'].includes(k)?-1:1)};renderDash();return}
   const tr=ev.target.closest('tr[data-pick]');if(tr){pick=tr.dataset.pick;renderDash();$('#chart').scrollIntoView({behavior:'smooth',block:'center'});return}
   const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.fill){const e=PG[view].ex.find(x=>x.id===b.dataset.fill);if(e)fillWeights(e);return}
   if(b.dataset.tab){tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
     ['workout','history','program','admin'].forEach(v=>$('#v-'+v).hidden=v!==tab);$('#savebar').hidden=tab!=='workout';undoArm=false;
     if(tab==='history')renderDash();if(tab==='admin')renderAdmin();return}
