@@ -7,14 +7,16 @@
    - Install fetches with cache:'reload' so a new version can't be filled from stale HTTP cache.
    - Google sign-in, the Sheets API and the FitCo sign-in Worker always go to the network. */
 importScripts('./version.js');
-const VERSION = self.TFC_VERSION;
-const SHELL = ['./', 'index.html', 'config.js', 'version.js', 'auth.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+/* Cache names carry an app prefix: both FitCo apps live on the same site, and each must only ever
+   clear ITS OWN old caches (before 1.5.0 each app's update wiped the other app's offline copy). */
+const PREFIX = 'tfc-', VERSION = PREFIX + self.TFC_VERSION;
+const SHELL = ['./', 'index.html', 'config.js', 'version.js', 'auth.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && (k.startsWith(PREFIX) || /^tfc-v\d+$/.test(k))).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 const timeout = ms => new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms));
 self.addEventListener('fetch', e => {
