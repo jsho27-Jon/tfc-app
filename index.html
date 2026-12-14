@@ -17,6 +17,7 @@
 var m=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):(t==='light'?'light':'dark');
 document.documentElement.dataset.theme=m;var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=m==='light'?'#e9eef5':'#0b1d3a'})();</script>
 <script src="version.js"></script>
+<script src="cards.js"></script>
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,12 +54,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes spMove{to{transform:translate(-50%,-50%)}}
 #splash p{position:absolute;left:0;right:0;top:calc(50% + min(27vw,122px) + 28px);margin:0;text-align:center;font:800 34px/1 "Barlow Condensed",sans-serif;color:#f2f5f5;opacity:0;animation:spIn .5s .35s forwards}
 #splash b{color:#a9c25a}#splash small{font:600 18px Barlow,sans-serif;color:#c4cbd3}
-@keyframes spIn{to{opacity:1}}@keyframes spOut{to{opacity:0}}
+@keyframes spIn{to{opacity:1}}
+#splash .sp-text{position:absolute;left:0;right:0;top:calc(50% + min(27vw,122px) + 26px);display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 24px}
+#splash .sp-text p{position:static}
+#splash .sp-greet{font-size:clamp(24px,7.4vw,32px);line-height:1.15}
+#splash .sp-brand{font-size:18px;font-weight:700;opacity:0;animation:spIn .5s .55s forwards}
+#splash .sp-brand small{font-size:14px}@keyframes spOut{to{opacity:0}}
 #splash.out{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#splash .sp-icon{display:none}#splash .sp-logo,#splash p,#splash .sp-glow{animation:none;opacity:1}}
 </style>
-<div id="splash" aria-hidden="true"><div class="sp-glow"></div><img class="sp-icon" src="icon-512.png" alt=""><img class="sp-logo" src="logo.png" alt=""><p>The Fit <b>Company</b> <small>by JBS</small></p></div>
-<script>setTimeout(function(){var s=document.getElementById('splash');if(!s)return;s.classList.add('out');setTimeout(function(){s.remove()},700)},2000)</script>
+<div id="splash" aria-hidden="true"><div class="sp-glow"></div><img class="sp-icon" src="icon-512.png" alt=""><img class="sp-logo" src="logo.png" alt=""><div class="sp-text"><p class="sp-greet" id="sp-greet"></p><p class="sp-brand">The Fit <b>Company</b> <small>by JBS</small></p></div></div>
+<script>(function(){var g=document.getElementById('sp-greet');if(g)g.textContent=(function(){var h=new Date().getHours(),i=h>=3&&h<7?0:h>=7&&h<12?1:h>=12&&h<17?2:h>=17&&h<22?3:4,g=['Early morning','Good morning','Good afternoon','Good evening','Late night'],n='';try{var c=JSON.parse(localStorage.getItem('fitco-greet')||'null');if(c&&c[i])g[i]=c[i];n=(localStorage.getItem('fitco-name')||'').trim()}catch(e){}return g[i]+(n?', '+n:'')})();setTimeout(function(){var s=document.getElementById('splash');if(!s)return;s.classList.add('out');setTimeout(function(){s.remove()},700)},2400)})()</script>
 <div class="wrap">
 
 <style>
@@ -87,7 +93,7 @@ a.brand img{width:34px;height:34px;border-radius:50%;flex:none;background:#fff}
 </style>
 <header class="top">
   <button class="menu" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="brand" href="https://fitco.jsho27.workers.dev" target="_blank" rel="noopener" aria-label="The Fit Company by JBS website (opens in your browser)"><img src="logo.png" alt=""><span class="bt"><span class="bn">The Fit <b>Company</b> <small>by JBS</small></span><span class="bs">FitCo. Fitness</span></span></a>
+  <a class="brand" href="https://fitco.jsho27.workers.dev" target="_blank" rel="noopener" aria-label="The Fit Company by JBS website (opens in your browser)"><img src="logo.png" alt=""><span class="bt"><span class="bn">The Fit <b>Company</b></span><span class="bs">by JBS · FitCo. Fitness</span></span></a>
   <div class="pills"><button id="sync" class="pill" type="button">Loading…</button><span id="gs" class="pill" hidden></span></div>
   <nav class="drawer" id="drawer" aria-label="Sections" hidden>
     <button data-tab="workout" aria-current="page">Workout</button>
@@ -228,40 +234,40 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
 </style>
 <section id="v-history" hidden>
   <div class="filt"><button data-hf="cur" aria-pressed="true">This block</button><button data-hf="all" aria-pressed="false">All blocks</button></div>
-  <div class="panel">
+  <div class="panel" data-card="week" data-title="Last 7 days">
     <h2>Last 7 days</h2>
     <p class="sub" id="wk-sub">Compared with the 7 days before.</p>
     <div class="kpis" id="wk" style="margin:0"></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-card="prs" data-title="Personal records">
     <h2>Personal records</h2>
     <p class="sub">Your best set for each exercise in this program, by estimated 1RM. Tap one to chart it.</p>
     <div id="prs"></div>
   </div>
-  <div class="kpis" id="kpis"></div>
-  <div class="panel">
+  <div class="kpis" id="kpis" data-card="totals" data-title="Totals"></div>
+  <div class="panel" data-card="volume" data-title="Weekly sets">
     <h2 id="vtitle">Weekly sets vs the 10–20 range</h2>
     <p class="sub" id="vsub">Planned volume per muscle, and what you actually logged in your latest week.</p>
     <div id="vol"></div>
     <div class="legend"><span><i style="background:var(--blue)"></i>Planned direct</span><span><i style="background:var(--lime)"></i>Logged direct</span><span><i style="background:var(--org);width:4px"></i>Planned direct + ½ indirect</span><span><i style="background:rgba(61,139,255,.35)"></i>Goal range</span></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-card="plateaus" data-title="Plateau alerts">
     <h2>Plateau alerts</h2>
     <p class="sub">No improvement in estimated 1RM over the last 3 build-week sessions of an exercise.</p>
     <div id="plat"></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-card="chart" data-title="Progress chart">
     <h2 id="ch-title">Progress</h2>
     <p class="sub" id="ch-sub">Best set per session, as estimated 1RM. Tap an exercise below to chart it.</p>
     <div class="fig"><svg id="chart" role="img" aria-label="Progress chart"></svg></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-card="exercises" data-title="Exercises">
     <h2>Exercises</h2>
     <p class="sub">Tap a column to sort, tap a row to chart it.</p>
     <div class="ctl"><select id="ex-musc" aria-label="Filter exercises by muscle"></select></div>
     <div class="scroll"><table id="ex-tab"></table></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-card="log" data-title="Workout log">
     <h2>Workout log</h2>
     <div class="ctl">
       <select id="lg-musc" aria-label="Filter log by muscle"></select>
@@ -272,7 +278,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <div class="scroll"><table id="lg-tab"></table></div>
     <div class="ctl" style="margin-top:10px"><button class="btn" id="lg-more" hidden>Show more</button><span class="mute" id="lg-count" style="align-self:center;font-size:14px"></span></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-card="sessions" data-title="Sessions">
     <h2>Sessions</h2>
     <div id="hist"></div>
   </div>
@@ -329,6 +335,21 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
 .tog input{width:22px;height:22px;accent-color:var(--org)}
 </style>
 <section id="v-admin" hidden>
+  <div class="panel">
+    <h2>App settings</h2>
+    <div class="grid4">
+      <label class="fld">Appearance<select id="ap-theme"><option value="dark">Dark (default)</option><option value="light">Light</option><option value="auto">Match my phone</option></select></label>
+      <label class="fld">Rest timer<select id="rt-on"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label class="fld">Rest, heavy lifts (≤8 reps)<select id="rt-comp"><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
+      <label class="fld">Rest, other lifts<select id="rt-iso"><option value="60">1:00</option><option value="75">1:15</option><option value="90">1:30</option><option value="120">2:00</option></select></label>
+    </div>
+    <div class="grid4" style="margin-top:10px">
+      <label class="fld" style="grid-column:1/-1">Your first name (for the greeting when the app opens)<input id="g-name" maxlength="30" placeholder="e.g. Jonathan"></label>
+    </div>
+    <details style="margin-top:10px"><summary>Greeting wording</summary><div class="grid4" style="margin-top:8px"><label class="fld">3–7 am<input class="" data-greet="0" maxlength="40"></label><label class="fld">7 am–noon<input class="" data-greet="1" maxlength="40"></label><label class="fld">Noon–5 pm<input class="" data-greet="2" maxlength="40"></label><label class="fld">5–10 pm<input class="" data-greet="3" maxlength="40"></label><label class="fld">10 pm–3 am<input class="" data-greet="4" maxlength="40"></label></div><p class="mute" style="margin:6px 0 0;font-size:13px">Shared by both apps. Clear a box to go back to the original wording.</p></details>
+    <p class="mute" style="margin:8px 0 0;font-size:13px">Appearance, your name and the greetings apply to both FitCo apps on this phone. The rest timer starts when you enter reps for a set and buzzes when it's time to go; it skips the gap before a drop set.</p>
+    <div class="msg" id="ap-msg"></div>
+  </div>
   <div class="panel">
     <h2>Programs</h2>
     <p class="mute" style="margin:0 0 10px;font-size:14px">Each program keeps its own days, exercises, targets, block, week and log. Switching never deletes or changes another program.</p>
@@ -405,17 +426,6 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <div id="a-tg"></div>
     <div class="acts"><button class="btn pri" id="a-savetg">Save targets</button></div>
     <div class="msg" id="a-msg3"></div>
-  </div>
-  <div class="panel">
-    <h2>App settings</h2>
-    <div class="grid4">
-      <label class="fld">Appearance<select id="ap-theme"><option value="dark">Dark (default)</option><option value="light">Light</option><option value="auto">Match my phone</option></select></label>
-      <label class="fld">Rest timer<select id="rt-on"><option value="1">On</option><option value="0">Off</option></select></label>
-      <label class="fld">Rest, heavy lifts (≤8 reps)<select id="rt-comp"><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
-      <label class="fld">Rest, other lifts<select id="rt-iso"><option value="60">1:00</option><option value="75">1:15</option><option value="90">1:30</option><option value="120">2:00</option></select></label>
-    </div>
-    <p class="mute" style="margin:8px 0 0;font-size:13px">Appearance applies to both FitCo apps on this phone. The rest timer starts when you enter reps for a set and buzzes when it's time to go; it skips the gap before a drop set.</p>
-    <div class="msg" id="ap-msg"></div>
   </div>
   <div class="panel">
     <h2>Google Sheet</h2>
@@ -796,7 +806,7 @@ function setDrawer(open){$('#drawer').hidden=!open;$('#scrim').hidden=!open;$('#
 function showTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-current',x.dataset.tab===t?'page':'false'));
   ['workout','history','program','admin'].forEach(v=>$('#v-'+v).hidden=v!==tab);$('#savebar').hidden=tab!=='workout';undoArm=false;
   const vt=$('#vt');vt.hidden=t==='workout';vt.textContent={history:'History & PRs',program:'Program',admin:'Admin'}[t]||'';
-  if(tab==='history')renderDash();if(tab==='admin')renderAdmin()}
+  if(tab==='history'){renderDash();window.FitcoCards&&FitcoCards.apply($('#v-history'),'tfc-history')}if(tab==='admin')renderAdmin()}
 
 /* ---------- Workout ---------- */
 function renderHero(){
@@ -806,10 +816,10 @@ function renderHero(){
   const tg=$('#h-tag');tg.textContent=isEasy()?(meta().template==='w531'?'Deload week':'Easy week'):'Build week';tg.className='tag'+(isEasy()?' easy':'');
   $('#h-ex').textContent=d.ex.length;$('#h-min').textContent=`≈${estMin(d)} / ${d.mins}`;
   $('#chips').innerHTML=PG.map((x,i)=>`<button data-day="${i}" aria-pressed="${i===view}">${x.label}${i===state.dayIdx?' <span class="next">· Next</span>':''}<small>${esc(x.name)}</small></button>`).join('');
-  const cue=$('#cue');cue.className='cue'+(blockDone()?' alert':'');
+  const cue=$('#cue');cue.className='cue'+(blockDone()?' alert':'');queueMicrotask(()=>{cue.hidden=!cue.textContent.trim()});
   cue.textContent=!d.ex.length?'No exercises on this day yet. Add them in Admin › Exercises.':blockDone()?`Block ${state.block} is done: you've finished ${state.blockCycles} cycles. Time to rotate exercises. Go to Admin and start a new block.`
     :isEasy()?(d.ex.some(is531)?'Deload week: light 5s at 40 / 50 / 60% of training max. Nothing here changes your targets.':'Easy week: weights shown at about 85%. Stop 3+ reps short. Nothing here changes your targets.')
-    :view===state.dayIdx?`${today()}. Beat last time by one rep or one step of weight on at least one set.`
+    :view===state.dayIdx?''
     :`This isn't your next day (${PG[state.dayIdx].label}). Saving logs it and moves Next to the day after this one.`;
   updateCount(tot);
 }
@@ -1131,7 +1141,12 @@ function renderAdminSpec(){const p=settings.spec,o=(v,blank)=>(blank?'<option va
 function readSpec(){const m1=$('#sp-m1').value,m2=$('#sp-m2').value;return {on:$('#sp-on').checked,muscles:[...new Set([m1,m2].filter(Boolean))].slice(0,2),add:+$('#sp-add').value||1}}
 function specPreview(){const p=readSpec(),hit=PG.flatMap(d=>d.ex.filter(e=>!is531(e)&&p.muscles.includes((e.m||[])[0])));
   $('#sp-prev').textContent=!p.on?'Off.':hit.length?`Adds ${p.add*hit.length} sets a week across ${hit.length} exercise${hit.length>1?'s':''}: ${hit.map(e=>e.name).join(', ')}.`:`No exercise in this program has ${p.muscles.join(' or ')} as its main muscle yet. Add one in Admin › Exercises.`}
-function renderAdminApp(){let t='dark';try{t=localStorage.getItem('fitco-theme')||'dark'}catch(e){}$('#ap-theme').value=t;$('#rt-on').value=String(+restCfg.on?1:0);$('#rt-comp').value=String(restCfg.comp);$('#rt-iso').value=String(restCfg.iso)}
+const GREET_DEF=['Early morning','Good morning','Good afternoon','Good evening','Late night'];
+function greetGet(){let c=null;try{c=JSON.parse(localStorage.getItem('fitco-greet')||'null')}catch(e){}return GREET_DEF.map((d,i)=>(c&&c[i])||d)}
+function greetSet(i,v){const g=greetGet();g[i]=String(v||'').trim()||GREET_DEF[i];try{localStorage.setItem('fitco-greet',JSON.stringify(g))}catch(e){}}
+function nameGet(){try{return localStorage.getItem('fitco-name')||''}catch(e){return ''}}
+function nameSet(v){try{localStorage.setItem('fitco-name',String(v||'').trim().split(/\s+/)[0]||'')}catch(e){}}
+function renderAdminApp(){$('#g-name').value=nameGet();document.querySelectorAll('[data-greet]').forEach(x=>x.value=greetGet()[+x.dataset.greet]);let t='dark';try{t=localStorage.getItem('fitco-theme')||'dark'}catch(e){}$('#ap-theme').value=t;$('#rt-on').value=String(+restCfg.on?1:0);$('#rt-comp').value=String(restCfg.comp);$('#rt-iso').value=String(restCfg.iso)}
 function renderAdmin(){renderAdminProgs();renderAdminBlock();renderAdminProg();renderAdminSpec();renderAdminEx();renderAdminTg();renderAdminApp();renderAdminSync()}
 let HOWTO0=null;
 function renderProgBar(){const sel=$('#prog-sel');if(!sel)return;   /* switching lives in Admin › Programs */sel.innerHTML=progList().map(m=>`<option value="${esc(m.id)}"${m.id===PROGS.active?' selected':''}>${esc(m.name)}</option>`).join('')}
@@ -1460,6 +1475,8 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='prog-sel'){const id=t.value,nm=(PROGS.list[id]||{}).name;if(switchProgram(id)){renderAll();if(tab==='admin')renderAdmin();say(`Switched to ${nm}. Other programs are untouched.`,'ok')}return}
   if(t.id==='pg-tpl'){renderAdminProgs();return}
+  if(t.id==='g-name'){nameSet(t.value);t.value=nameGet();$('#ap-msg').textContent='Name saved for both apps.';return}
+  if(t.dataset&&t.dataset.greet!=null){greetSet(+t.dataset.greet,t.value);t.value=greetGet()[+t.dataset.greet];$('#ap-msg').textContent='Greeting saved.';return}
   if(t.id==='ap-theme'){setTheme(t.value);$('#ap-msg').textContent='Appearance saved for both apps on this phone.';return}
   if(['rt-on','rt-comp','rt-iso'].includes(t.id)){restCfg={on:+$('#rt-on').value,comp:+$('#rt-comp').value,iso:+$('#rt-iso').value};ls.set('tfc-rest',restCfg);if(!+restCfg.on){rest=null;tickRest()}$('#ap-msg').textContent='Rest timer saved.';return}
   if(['sp-on','sp-m1','sp-m2','sp-add'].includes(t.id)){specPreview();$('#sp-msg').textContent='Unsaved changes';return}
