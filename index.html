@@ -44,12 +44,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </head>
 <body>
 <style>
-#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(60% 45% at 50% 42%,rgba(42,91,176,.7),transparent 70%),#0b1d3a;transition:opacity .6s ease}
-#splash img{width:200px;height:200px;border-radius:50%;background:#fff;box-shadow:0 0 0 10px rgba(255,255,255,.08),0 30px 80px rgba(61,139,255,.4)}
-#splash p{margin:0;font:800 34px/1 "Barlow Condensed",sans-serif;color:#f2f5f5}#splash b{color:#a9c25a}#splash small{font:600 18px Barlow,sans-serif;color:#c4cbd3}
+#splash{position:fixed;inset:0;z-index:100;background:#0b1d3a;transition:opacity .6s ease}
+#splash .sp-glow{position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 48%,rgba(42,91,176,.7),transparent 70%);opacity:0;animation:spIn .5s .1s forwards}
+#splash .sp-icon,#splash .sp-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#splash .sp-icon{width:min(66vw,300px);height:min(66vw,300px);border-radius:22%;animation:spOut .45s .15s forwards}
+/* The logo inside the icon is 81% of the icon wide and sits 3.5% up and left of centre: start exactly on top of it, then settle to the centre. */
+#splash .sp-logo{width:min(53.5vw,243px);height:min(53.5vw,243px);border-radius:50%;background:#fff;box-shadow:0 0 0 10px rgba(255,255,255,.08),0 30px 80px rgba(61,139,255,.4);opacity:0;transform:translate(calc(-50% - min(2.3vw,10.5px)),calc(-50% - min(2.3vw,10.5px)));animation:spIn .45s .15s forwards,spMove .45s .6s forwards}
+@keyframes spMove{to{transform:translate(-50%,-50%)}}
+#splash p{position:absolute;left:0;right:0;top:calc(50% + min(27vw,122px) + 28px);margin:0;text-align:center;font:800 34px/1 "Barlow Condensed",sans-serif;color:#f2f5f5;opacity:0;animation:spIn .5s .35s forwards}
+#splash b{color:#a9c25a}#splash small{font:600 18px Barlow,sans-serif;color:#c4cbd3}
+@keyframes spIn{to{opacity:1}}@keyframes spOut{to{opacity:0}}
 #splash.out{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#splash .sp-icon{display:none}#splash .sp-logo,#splash p,#splash .sp-glow{animation:none;opacity:1}}
 </style>
-<div id="splash" aria-hidden="true"><img src="logo.png" alt=""><p>The Fit <b>Company</b> <small>by JBS</small></p></div>
+<div id="splash" aria-hidden="true"><div class="sp-glow"></div><img class="sp-icon" src="icon-512.png" alt=""><img class="sp-logo" src="logo.png" alt=""><p>The Fit <b>Company</b> <small>by JBS</small></p></div>
 <script>setTimeout(function(){var s=document.getElementById('splash');if(!s)return;s.classList.add('out');setTimeout(function(){s.remove()},700)},2000)</script>
 <div class="wrap">
 
@@ -79,7 +87,7 @@ a.brand img{width:34px;height:34px;border-radius:50%;flex:none;background:#fff}
 </style>
 <header class="top">
   <button class="menu" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="brand" href="https://tinyurl.com/2xgunwrr" target="_blank" rel="noopener" aria-label="The Fit Company by JBS website (opens in your browser)"><img src="logo.png" alt=""><span class="bt"><span class="bn">The Fit <b>Company</b> <small>by JBS</small></span><span class="bs">FitCo. Fitness</span></span></a>
+  <a class="brand" href="https://fitco.jsho27.workers.dev" target="_blank" rel="noopener" aria-label="The Fit Company by JBS website (opens in your browser)"><img src="logo.png" alt=""><span class="bt"><span class="bn">The Fit <b>Company</b> <small>by JBS</small></span><span class="bs">FitCo. Fitness</span></span></a>
   <div class="pills"><button id="sync" class="pill" type="button">Loading…</button><span id="gs" class="pill" hidden></span></div>
   <nav class="drawer" id="drawer" aria-label="Sections" hidden>
     <button data-tab="workout" aria-current="page">Workout</button>
