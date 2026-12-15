@@ -1512,7 +1512,7 @@ document.addEventListener('click',async ev=>{
   if(b.id==='rest-x'){rest=null;tickRest();return}
   if(b.id==='sp-save'){const p=readSpec();if(p.on&&!p.muscles.length){$('#sp-msg').textContent='Pick at least one muscle.';return}try{await putSettings({...settings,spec:p});renderAll();renderAdmin();$('#sp-msg').textContent=p.on?`Specialization saved: ${p.muscles.join(' and ')}, +${p.add} set${p.add>1?'s':''} per exercise.`:'Specialization off.'}catch(e){$('#sp-msg').textContent='Couldn’t save. Try again.'}return}
   if(b.dataset.day){view=+b.dataset.day;renderHero();renderList();return}
-  if(b.id==='cards-reset'){if(confirm('Put the History & PRs cards back in their original order, with every card showing?')){FitcoCards.reset('tfc-history');$('#ap-msg').textContent='Card layout reset.'}return}
+  if(b.id==='cards-reset'){openModal('Reset card layout?','<p>Put the History &amp; PRs cards back in their original order, with every card showing?</p>',[{id:'cancel',label:'Keep my layout',cls:'ghost'},{id:'doresetcards',label:'Reset'}],{type:'reset'});return}
   if(b.dataset.hf){hf=b.dataset.hf;pick=null;renderDash();return}
   if(b.id==='lg-more'){lgLimit+=200;renderDash();return}
   if(b.dataset.alt!=null&&modal){modal.pick=+b.dataset.alt;document.querySelectorAll('[data-alt]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#m-custom').value='';return}
@@ -1527,6 +1527,7 @@ document.addEventListener('click',async ev=>{
     const id=createProgram(tp,name,days);$('#pg-name').value='';$('#pg-days').value='';renderAll();renderAdmin();
     $('#pg-msg').innerHTML=`Created ${esc(PROGS.list[id].name)}. ${esc(meta().name)} is still active. <button class="btn" data-pgsw="${esc(id)}">Switch to it now</button>`;return}
   if(b.dataset.act){const a=b.dataset.act;if(a==='dorename'){const m=PROGS.list[modal.id],v=($('#m-pgname').value||'').trim();if(m&&v){m.name=v;saveProgs();enqueue({t:'write',tabs:['progs','sum']});renderAll();if(tab==='admin')renderAdmin()}closeModal();return}
+    if(a==='doresetcards'){closeModal();FitcoCards.reset('tfc-history');FitcoCards.apply($('#v-history'),'tfc-history');$('#ap-msg').textContent='Card layout reset ✓';return}
     if(a==='dodelete'){const nm=deleteProgram(modal.id);closeModal();renderAll();renderAdmin();$('#pg-msg').textContent=nm?`Deleted ${nm}.`:'Couldn’t delete that program.';return}
     if(a==='cancel')closeModal();else if(a==='doswap')doSwap();else if(a==='donew')doNewBlock();else if(a==='doimport')doImport();return}
   if(b.id==='save'){save();return}
