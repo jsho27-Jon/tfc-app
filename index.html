@@ -20,6 +20,7 @@ document.documentElement.dataset.theme=m;if(t==='amoled')document.documentElemen
 <script src="cards.js"></script>
 <script src="ptr.js"></script>
 <script src="qa.js"></script>
+<script src="flags.js"></script>
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -106,7 +107,7 @@ a.brand img{width:34px;height:34px;border-radius:50%;flex:none;background:#fff}
 </style>
 <header class="top">
   <button class="menu" id="menu" type="button" aria-label="Menu (The Fit Company logo)" aria-expanded="false" aria-controls="drawer"><img src="logo.png" alt=""></button>
-  <a class="brand" href="https://fitco.jsho27.workers.dev" target="_blank" rel="noopener" aria-label="The Fit Company by JBS website (opens in your browser)"><span class="bt"><span class="bn">The Fit <b>Company</b></span><span class="bs">by JBS · FitCo. Fitness</span></span></a>
+  <a class="brand" href="https://fitco.jsho27.workers.dev" target="_blank" rel="noopener" aria-label="The Fit Company website (opens in your browser)"><span class="bt"><span class="bn">The Fit <b>Company</b></span><span class="bs">FitCo. Fitness</span></span></a>
   <div class="pills"><button id="sync" class="pill" type="button">Loading…</button><span id="gs" class="pill" hidden></span></div>
   <nav class="drawer" id="drawer" aria-label="Sections" hidden>
     <button data-tab="workout" aria-current="page">Workout</button>
@@ -356,15 +357,15 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <h2>App settings</h2>
     <div class="grid4">
       <label class="fld">Appearance<select id="ap-theme"><option value="dark">Dark (default)</option><option value="amoled">AMOLED (true black)</option><option value="light">Light</option><option value="auto">Match my phone</option></select></label>
-      <label class="fld">Rest timer<select id="rt-on"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label class="fld" data-flag="restTimer">Rest timer<select id="rt-on"><option value="1">On</option><option value="0">Off</option></select></label>
       <label class="fld">Rest, heavy lifts (≤8 reps)<select id="rt-comp"><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
       <label class="fld">Rest, other lifts<select id="rt-iso"><option value="60">1:00</option><option value="75">1:15</option><option value="90">1:30</option><option value="120">2:00</option></select></label>
     </div>
     <div class="grid4" style="margin-top:10px">
       <label class="fld" style="grid-column:1/-1">Your first name (for the greeting when the app opens)<input id="g-name" maxlength="30" placeholder="e.g. Jonathan"></label>
     </div>
-    <div class="acts"><button class="btn" id="cards-reset" type="button">Reset card layout</button><button class="btn" id="qa-run" type="button">Run checks</button></div>
-    <p class="mute" style="margin:6px 0 0;font-size:13px">Run checks tests every feature on a safe copy (your data and Sheet aren't touched), then restarts the app.</p>
+    <div class="acts"><button class="btn" id="cards-reset" type="button">Reset card layout</button><button class="btn admin-only" id="qa-run" type="button">Run checks</button></div>
+    <p class="mute admin-only" style="margin:6px 0 0;font-size:13px">Run checks tests every feature on a safe copy (your data and Sheet aren't touched), then restarts the app. Only you see this.</p>
     <details style="margin-top:10px"><summary>Greeting wording</summary><div class="grid4" style="margin-top:8px"><label class="fld">3–7 am<input class="" data-greet="0" maxlength="40"></label><label class="fld">7 am–noon<input class="" data-greet="1" maxlength="40"></label><label class="fld">Noon–5 pm<input class="" data-greet="2" maxlength="40"></label><label class="fld">5–10 pm<input class="" data-greet="3" maxlength="40"></label><label class="fld">10 pm–3 am<input class="" data-greet="4" maxlength="40"></label></div><p class="mute" style="margin:6px 0 0;font-size:13px">Shared by both apps. Clear a box to go back to the original wording.</p></details>
     <p class="mute" style="margin:8px 0 0;font-size:13px">Appearance, your name and the greetings apply to both FitCo apps on this phone. The rest timer starts when you enter reps for a set and buzzes when it's time to go; it skips the gap before a drop set.</p>
     <div class="msg" id="ap-msg"></div>
@@ -417,7 +418,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <div class="acts"><button class="btn pri" id="p-save">Save progression</button></div>
     <div class="msg" id="p-msg"></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-flag="specialization">
     <h2>Specialization</h2>
     <p class="mute" style="margin:0 0 10px;font-size:14px">Bring up one or two muscles. It only adds sets to exercises whose main muscle you pick; nothing is removed. Works in any program. Easy and deload weeks stay as they are.</p>
     <label class="tog"><input type="checkbox" id="sp-on">Specialization on</label>
@@ -447,25 +448,32 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <div class="msg" id="a-msg3"></div>
   </div>
   <div class="panel">
-    <h2>Google Sheet</h2>
-    <p class="mute" style="margin:0 0 10px;font-size:14px">Everything you log is saved in your Google Sheet. The TFC tabs hold the data; <b>TFC Summary</b> is the readable page for Muse. No other tabs are touched. Saves made without signal wait on this phone and upload when you're back online.</p>
-    <div class="grid4">
+    <h2><span class="admin-only">Google Sheet</span><span class="user-only">Your data</span></h2>
+    <p class="mute user-only" style="margin:0 0 10px;font-size:14px">Everything you log is saved in your own Google Sheet. Saves made without signal wait on this phone and upload when you're back online.</p>
+    <div class="user-only" id="u-coach"></div>
+    <p class="mute admin-only" style="margin:0 0 10px;font-size:14px">Everything you log is saved in your Google Sheet. The TFC tabs hold the data; <b>TFC Summary</b> is the readable page for Muse. No other tabs are touched. Saves made without signal wait on this phone and upload when you're back online.</p>
+    <div class="grid4 admin-only">
       <label class="fld" style="grid-column:1/-1">Sheet link<input id="g-url" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
     </div>
     <div class="acts">
       <button class="btn pri" id="g-signin">Sign in with Google</button>
-      <button class="btn" id="g-savecfg">Save sheet link</button>
+      <button class="btn admin-only" id="g-savecfg">Save sheet link</button>
       <button class="btn" id="g-now">Upload now</button>
-      <button class="btn" id="g-reload">Reload from sheet</button>
+      <button class="btn admin-only" id="g-reload">Reload from sheet</button>
     </div>
     <div class="acts">
-      <button class="btn" id="g-setup">Set up TFC tabs</button><button class="btn" id="g-newperson">Set up for a new person…</button>
-      <button class="btn" id="g-import">Import data file…</button>
+      <button class="btn admin-only" id="g-setup">Set up TFC tabs</button><button class="btn admin-only" id="g-newperson">Set up for a new person…</button>
+      <button class="btn admin-only" id="g-import">Import data file…</button>
       <input type="file" id="g-file" accept=".json,application/json" hidden>
       <button class="btn ghost" id="g-signout">Sign out</button>
     </div>
     <div class="msg" id="g-msg"></div>
     <p class="mute" id="g-ver" style="font-size:13px;margin:8px 0 0"></p>
+  </div>
+  <div class="panel admin-only">
+    <h2>People &amp; features</h2>
+    <p class="mute" style="margin:0 0 10px;font-size:14px">Everyone who has signed in. Turn features on or off for each person. "Default" means they get it unless it's still unfinished. Only you see this.</p>
+    <div id="fc-people"><button class="btn" id="fc-load" type="button">Show people</button></div>
   </div>
 </section>
 
@@ -782,7 +790,7 @@ function createProgram(tpl,name,dayLabels){
 const isProg=e=>{const v=settings.vp;return !!(v&&v.on&&(v.muscles||[]).includes((e.m||[])[0]))};
 function vpSets(wk,blk){const v=settings.vp,base=Math.max(3,v.start+(blk-1)*v.blockStep);return wk===DELOAD()?base:base+Math.floor((wk-1)/Math.max(1,v.every))*v.step}
 /* Specialization only ever ADDS sets, to exercises whose main muscle is picked (not 5/3/1 main lifts, not easy weeks). */
-const specAdd=(e,wk=state.week)=>{const p=settings.spec;if(!p||!p.on||is531(e)||wk===DELOAD())return 0;return (p.muscles||[]).includes((e.m||[])[0])?Math.max(1,Math.min(2,Number(p.add)||1)):0};
+const specAdd=(e,wk=state.week)=>{const p=settings.spec;if(!p||!p.on||!FitcoFlags.on('specialization')||is531(e)||wk===DELOAD())return 0;return (p.muscles||[]).includes((e.m||[])[0])?Math.max(1,Math.min(2,Number(p.add)||1)):0};
 const setsFor=(e,wk=state.week,blk=state.block)=>(is531(e)?3:isProg(e)?vpSets(wk,blk):e.sets)+specAdd(e,wk);
 const estMin=d=>Math.round(8+d.ex.reduce((a,e)=>a+setsFor(e)*(e.lo<=8?3:2)+e.drops,0));
 const vpText=()=>{const v=settings.vp;return v.on?`${v.muscles.join(', ')}: start ${v.start} sets, +${v.step} every ${v.every} build week${v.every>1?'s':''}, +${v.blockStep} start set per new block; easy week drops to the block start`:'Off'};
@@ -811,7 +819,7 @@ function weekStats(list,from,to){const ss=list.filter(s=>s.ts>=from&&s.ts<to),se
 let restCfg={on:1,comp:150,iso:90,...(ls.get('tfc-rest')||{})},rest=null,restIv=null;
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function startRest(e,k,i){
-  if(!+restCfg.on||k==='d')return;
+  if(!+restCfg.on||k==='d'||!FitcoFlags.on('restTimer'))return;
   if(e.drops&&i===setsFor(e)-1)return;   /* last main set before a drop set: no rest, go straight into the drop */
   const sec=(is531(e)||e.lo<=8)?+restCfg.comp:+restCfg.iso;rest={end:Date.now()+sec*1000,done:false};tickRest();clearInterval(restIv);restIv=setInterval(tickRest,250)}
 function tickRest(){const el=$('#rest');if(!rest){el.hidden=true;el.classList.remove('done');clearInterval(restIv);return}
@@ -1133,11 +1141,20 @@ function renderAdminTg(){
     const t=tgPending.targets[e.id],w=is531(e)?(t&&t.tm?t.tm:''):(t&&t.w?t.w[0]:'');
     return `<div class="trow"><span>${esc(e.name)}${is531(e)?' · training max':''}<small>${tgPending.last[e.id]?'Last '+esc(tgPending.last[e.id]):'No history'}</small></span><input inputmode="decimal" aria-label="${esc(e.name)} ${is531(e)?'training max':'target weight'}" data-tw="${e.id}" placeholder="${is531(e)?'TM lb':'lb'}" value="${esc(w===''?'':fmt(w))}"><button class="btn ghost" data-tr="${e.id}">Reset</button></div>`}).join('')).join('');
 }
+/* 1.5.9: admin, flags, coach sharing (FitcoFlags in flags.js) */
+let flagsAt=0;
+function flagsRefresh(force){const t=FA.token();if(!t||(!force&&Date.now()-flagsAt<30*60000))return;flagsAt=Date.now();FitcoFlags.refresh(t,{app:'fitness',sheet:(()=>{try{return localStorage.getItem('fitco-sheet-url')||''}catch(e){return ''}})()||(syncCfg.url!==CFG.sheetUrl?syncCfg.url:'')})}
+window.addEventListener('fitco-flags',()=>{if(!FitcoFlags.on('restTimer')&&rest){rest=null;clearInterval(restIv);tickRest()}renderCoach()});
+const ownSheetTfc=()=>{const own=(ls.get('cpb-sync')||{}).url||'';return own&&own!==CFG.sheetUrl?own:''};
+function renderCoach(){const el=$('#u-coach');if(!el)return;const id=sheetId(ownSheetTfc()),sh=FitcoFlags.sharedWithCoach(id);
+  el.innerHTML=id?`<p style="margin:0 0 8px">${sh?'Shared with your coach (view only) ✓':'Not shared with your coach yet.'}</p>${sh?'':'<div class="acts"><button class="btn" id="u-share" type="button">Share with my coach</button></div>'}<div class="msg" id="u-msg"></div>`
+    :'<div class="acts"><button class="btn pri" id="u-setup" type="button">Set up my own space…</button></div>'}
 function renderAdminSync(){
+  renderCoach();
   $('#g-url').value=syncCfg.url||'';
   $('#g-signin').textContent=signedIn()?'Signed in ✓':'Sign in with Google';
   const gv=$('#g-ver');if(gv)gv.textContent=`App version ${self.TFC_VERSION||'?'} · sign-in: ${FA.mode==='broker'?'FitCo sign-in server':'Google pop-up (1 hour)'}${FA.lastError()==='expired'?' · Google ended the last sign-in (weekly in Testing mode)':''}`;
-  $('#g-msg').textContent=(queue.length?`${queue.length} change${queue.length>1?'s':''} waiting to upload. `:'')+(syncCfg.lastAt?`Last upload ${new Date(syncCfg.lastAt).toLocaleString()}.`:'Nothing uploaded yet.')+(syncCfg.msg?' '+syncCfg.msg:'');
+  $('#g-msg').textContent=(queue.length?`${queue.length} change${queue.length>1?'s':''} saved on this phone, waiting to upload${signedIn()?'':' (sign in to upload)'}. `:'')+(syncCfg.lastAt?`Last upload ${new Date(syncCfg.lastAt).toLocaleString()}.`:'Nothing uploaded yet.')+(syncCfg.msg?' '+syncCfg.msg:'');
 }
 function renderAdminProg(src){
   const x=src||settings;
@@ -1232,8 +1249,8 @@ function signIn(){
   if(FA.mode==='broker'){setSync('Opening Google…','');FA.signIn();return new Promise(()=>{})}   /* leaves the page; comes back signed in */
   return FA.signIn().then(t=>{ls.set('tfc-hint',1);pill();return t}).catch(e=>Promise.reject({type:e.code||'signin',message:e.message}));
 }
-function signOut(){FA.signOut();ls.set('tfc-hint',0);pill();renderAdminSync();$('#g-msg').textContent='Signed out of both FitCo apps. Your data stays in the sheet and on this phone.'}
-async function afterSignIn(){if(queue.length)await flush();else await loadAll(false);renderAdminSync()}
+function signOut(){FA.signOut();FitcoFlags.signedOut();ls.set('tfc-hint',0);pill();renderAdminSync();$('#g-msg').textContent='Signed out of both FitCo apps. Your data stays in the sheet and on this phone.'}
+async function afterSignIn(){flagsRefresh(true);if(queue.length)await flush();else await loadAll(false);renderAdminSync()}
 function withAuth(fn){if(signedIn())return fn();signIn().then(fn).catch(e=>say(authMsg(e),'warn'))}
 
 async function gfetch(path,opt={}){
@@ -1408,7 +1425,8 @@ async function applyTfcSetup(o){
   await putSync({...syncCfg,url});
   const id=createProgram(o.tpl,TEMPLATES[o.tpl].name);switchProgram(id);
   if(signedIn())setupTabs();
-  return `All set, ${o.name} ✓ ${TEMPLATES[o.tpl].name} is your program.`;
+  const sh=await FitcoFlags.shareWithCoach(FA.token(),sheetId(url));flagsRefresh(true);renderCoach();
+  return `All set, ${o.name} ✓ ${TEMPLATES[o.tpl].name} is your program.`+(sh==='ok'?' Your Sheet is shared with your coach (view only).':sh==='self'?'':' Your Sheet isn’t shared with your coach yet: tap Share with my coach in Admin.');
 }
 async function flush(prefix){
   if(window.FITCO_QA)return;
@@ -1567,7 +1585,9 @@ document.addEventListener('click',async ev=>{
   if(b.id==='sp-save'){const p=readSpec();if(p.on&&!p.muscles.length){$('#sp-msg').textContent='Pick at least one muscle.';return}try{await putSettings({...settings,spec:p});renderAll();renderAdmin();$('#sp-msg').textContent=p.on?`Specialization saved: ${p.muscles.join(' and ')}, +${p.add} set${p.add>1?'s':''} per exercise.`:'Specialization off.'}catch(e){$('#sp-msg').textContent='Couldn’t save. Try again.'}return}
   if(b.dataset.day){view=+b.dataset.day;renderHero();renderList();return}
   if(b.id==='qa-run'){FitcoQA.run('FitCo. Fitness',self.TFC_VERSION);return}
-  if(b.id==='g-newperson'){openTfcSetup(false);return}
+  if(b.id==='g-newperson'||b.id==='u-setup'){openTfcSetup(false);return}
+  if(b.id==='fc-load'){if(!signedIn()){say('Sign in first.','warn');return}FitcoFlags.renderPeople($('#fc-people'),async()=>FA.token()||FA.ensure());return}
+  if(b.id==='u-share'){$('#u-msg').textContent='Sharing…';withAuth(()=>FitcoFlags.shareWithCoach(FA.token(),sheetId(ownSheetTfc())).then(r=>{if(r==='ok'||r==='self'){renderCoach();say('Shared with your coach ✓','ok')}else $('#u-msg').textContent=r==='noaccess'?FitcoFlags.shareHelp:'Couldn’t share right now. Sign in, then try again.'}));return}
   if(b.id==='su-go'){applyTfcSetupFromForm();return}
   if(b.id==='cards-reset'){openModal('Reset card layout?','<p>Put the History &amp; PRs cards back in their original order, with every card showing?</p>',[{id:'cancel',label:'Keep my layout',cls:'ghost'},{id:'doresetcards',label:'Reset'}],{type:'reset'});return}
   if(b.dataset.hf){hf=b.dataset.hf;pick=null;renderDash();return}
@@ -1645,7 +1665,22 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
    it arrived in, so running them all is the full regression test. Runs on a safe copy (see qa.js). */
 if(window.FitcoQA){const A=FitcoQA.add,wait=ms=>new Promise(r=>setTimeout(r,ms||30)),clean=()=>{try{closeModal();setDrawer(false)}catch(e){}};
   A('Safety','1.5.8','Checks never sync or reach Google',async({assert})=>{assert(window.FITCO_QA===true,'QA mode off');const q0=queue.length;await flush();await loadAll();assert(queue.length===q0,'queue changed')});
-  A('Safety','1.5.8','App version is 1.5.8',({eq})=>eq(self.TFC_VERSION,'1.5.8'));
+  /* ---- 1.5.9 ---- */
+  const asUser=e=>{if(e)localStorage.setItem('fitco-me',JSON.stringify({email:e,name:'QA'}));else localStorage.removeItem('fitco-me');FitcoFlags.apply()};
+  const shown=el=>!!el&&getComputedStyle(el).display!=='none'&&el.getClientRects().length>0;
+  A('Header','1.5.9','Header says FitCo. Fitness, without "by JBS"',({eq})=>eq(document.querySelector('.brand .bs').textContent,'FitCo. Fitness'));
+  A('Admin only','1.5.9','Everyone else: no Run checks, no Sheet settings, sign-in still there',async({assert})=>{asUser('beta@example.com');showTab('admin');renderAdmin();await wait();
+    assert(!shown($('#qa-run')),'Run checks showing');assert(!shown($('#g-url')),'Sheet link showing');assert(!shown($('#g-import')),'Import showing');assert(!shown($('#fc-load')),'People showing');
+    assert(shown($('#g-signin')),'Sign in hidden');assert(shown($('#g-msg'))||$('#g-msg').textContent==='','upload status hidden');assert(shown($('#u-coach')),'Your data hidden')});
+  A('Admin only','1.5.9','Jonathan: everything shows',async({assert})=>{asUser('jsho27@gmail.com');renderAdmin();await wait();assert(shown($('#qa-run'))&&shown($('#g-url'))&&shown($('#fc-load')),'admin part hidden');assert(!shown($('#u-coach')),'user card showing');asUser(null);showTab('workout')});
+  A('Feature flags','1.5.9','Rest timer and specialization can be switched off per person',({assert})=>{asUser('beta@example.com');localStorage.setItem('fitco-flags',JSON.stringify({restTimer:false,specialization:false}));FitcoFlags.apply();
+    const keep=settings.spec;try{settings.spec={on:true,muscles:['Chest'],add:1};assert(specAdd({m:['Chest'],sets:3},1)===0,'specialization still adds sets');rest=null;startRest({lo:6,hi:8},'m',0);assert(!rest,'rest timer started');assert(!shown($('[data-flag=restTimer]')),'rest setting showing')}
+    finally{settings.spec=keep;localStorage.removeItem('fitco-flags');asUser(null);rest=null;clearInterval(restIv)}});
+  A('Coach sharing','1.5.9','New person setup shares their Sheet with the coach',async({assert})=>{asUser('beta@example.com');const real=window.fetch,calls=[];window.fetch=async(u,o)=>{calls.push([String(u),o]);return new Response('{"id":"1"}')};
+    const before=PROGS.active,tk=FA.token;FA.token=()=>'tok';try{const m=await applyTfcSetup({name:'Qa',mode:'paste',url:'https://docs.google.com/spreadsheets/d/1QaTestSheetIdAbcdefghijklmnopqrstuvwxyz012/edit',tpl:'ul'});
+      const c=calls.find(x=>x[0].includes('/permissions'));assert(c&&JSON.parse(c[1].body).emailAddress==='fitco.jbs@gmail.com','not shared');assert(/shared with your coach/.test(m),'message: '+m)}finally{window.fetch=real;FA.token=tk;switchProgram(before);asUser(null)}});
+  A('Uploads','1.5.9','Waiting changes say why they wait',({assert})=>{const keep=queue.splice(0);queue.push({t:'write',tabs:['set']});try{renderAdminSync();const t=$('#g-msg').textContent;assert(/1 change saved on this phone, waiting to upload/.test(t),t);if(!signedIn())assert(/sign in to upload/.test(t),t)}finally{queue.splice(0,queue.length,...keep);renderAdminSync()}});
+  A('Safety','1.5.8','App version matches this release',({eq})=>eq(self.TFC_VERSION,'1.5.9'));
   A('Workout math','1.0','Weights round to the plate step',({eq})=>{eq(rnd(101,2.5),100);eq(rnd(103.9,5),105);eq(rnd(-3,5),0)});
   A('Workout math','1.0','Estimated 1-rep max (Epley)',({eq})=>{eq(e1(100,10),133.3);eq(e1(0,12,true),12)});
   A('Workout math','1.4','Drop set is 75% of the last set',({eq})=>eq(fmt(rnd(200*.75,2.5)),'150'));
