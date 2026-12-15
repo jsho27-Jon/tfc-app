@@ -119,6 +119,10 @@ a.brand img{width:34px;height:34px;border-radius:50%;flex:none;background:#fff}
 .chips button small{display:block;font-size:13px;color:var(--mute)}
 .chips button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .chips .next{color:var(--org);font-weight:700}
+#chips{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;overflow:visible}
+#chips .dp{flex:1 1 220px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+#chips select{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;padding:0 12px}
+#chips .btn{min-height:48px}
 .cue{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px}
 .cue.alert{border-color:var(--lime);color:var(--lime)}
 @media(max-width:480px){.hero{grid-template-columns:minmax(0,1fr) 92px;padding:16px}.plate{width:92px;height:92px}}
@@ -346,6 +350,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <div class="grid4" style="margin-top:10px">
       <label class="fld" style="grid-column:1/-1">Your first name (for the greeting when the app opens)<input id="g-name" maxlength="30" placeholder="e.g. Jonathan"></label>
     </div>
+    <div class="acts"><button class="btn" id="cards-reset" type="button">Reset card layout</button></div>
     <details style="margin-top:10px"><summary>Greeting wording</summary><div class="grid4" style="margin-top:8px"><label class="fld">3–7 am<input class="" data-greet="0" maxlength="40"></label><label class="fld">7 am–noon<input class="" data-greet="1" maxlength="40"></label><label class="fld">Noon–5 pm<input class="" data-greet="2" maxlength="40"></label><label class="fld">5–10 pm<input class="" data-greet="3" maxlength="40"></label><label class="fld">10 pm–3 am<input class="" data-greet="4" maxlength="40"></label></div><p class="mute" style="margin:6px 0 0;font-size:13px">Shared by both apps. Clear a box to go back to the original wording.</p></details>
     <p class="mute" style="margin:8px 0 0;font-size:13px">Appearance, your name and the greetings apply to both FitCo apps on this phone. The rest timer starts when you enter reps for a set and buzzes when it's time to go; it skips the gap before a drop set.</p>
     <div class="msg" id="ap-msg"></div>
@@ -815,7 +820,7 @@ function renderHero(){
   $('#h-title').textContent=d.name;
   const tg=$('#h-tag');tg.textContent=isEasy()?(meta().template==='w531'?'Deload week':'Easy week'):'Build week';tg.className='tag'+(isEasy()?' easy':'');
   $('#h-ex').textContent=d.ex.length;$('#h-min').textContent=`≈${estMin(d)} / ${d.mins}`;
-  $('#chips').innerHTML=PG.map((x,i)=>`<button data-day="${i}" aria-pressed="${i===view}">${x.label}${i===state.dayIdx?' <span class="next">· Next</span>':''}<small>${esc(x.name)}</small></button>`).join('');
+  $('#chips').innerHTML=`<label class="dp"><span>${view===state.dayIdx?'Next workout':'Viewing'}</span><select id="daysel" aria-label="Workout day">${PG.map((x,i)=>`<option value="${i}"${i===view?' selected':''}>${esc(x.label)} · ${esc(x.name)}${i===state.dayIdx?' (next)':''}</option>`).join('')}</select></label>${view!==state.dayIdx?`<button class="btn" data-day="${state.dayIdx}">↩ Back to next workout</button>`:''}`;
   const cue=$('#cue');cue.className='cue'+(blockDone()?' alert':'');queueMicrotask(()=>{cue.hidden=!cue.textContent.trim()});
   cue.textContent=!d.ex.length?'No exercises on this day yet. Add them in Admin › Exercises.':blockDone()?`Block ${state.block} is done: you've finished ${state.blockCycles} cycles. Time to rotate exercises. Go to Admin and start a new block.`
     :isEasy()?(d.ex.some(is531)?'Deload week: light 5s at 40 / 50 / 60% of training max. Nothing here changes your targets.':'Easy week: weights shown at about 85%. Stop 3+ reps short. Nothing here changes your targets.')
@@ -1475,6 +1480,7 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='prog-sel'){const id=t.value,nm=(PROGS.list[id]||{}).name;if(switchProgram(id)){renderAll();if(tab==='admin')renderAdmin();say(`Switched to ${nm}. Other programs are untouched.`,'ok')}return}
   if(t.id==='pg-tpl'){renderAdminProgs();return}
+  if(t.id==='daysel'){view=+t.value;renderHero();renderList();scrollTo({top:0});return}
   if(t.id==='g-name'){nameSet(t.value);t.value=nameGet();$('#ap-msg').textContent='Name saved for both apps.';return}
   if(t.dataset&&t.dataset.greet!=null){greetSet(+t.dataset.greet,t.value);t.value=greetGet()[+t.dataset.greet];$('#ap-msg').textContent='Greeting saved.';return}
   if(t.id==='ap-theme'){setTheme(t.value);$('#ap-msg').textContent='Appearance saved for both apps on this phone.';return}
@@ -1506,6 +1512,7 @@ document.addEventListener('click',async ev=>{
   if(b.id==='rest-x'){rest=null;tickRest();return}
   if(b.id==='sp-save'){const p=readSpec();if(p.on&&!p.muscles.length){$('#sp-msg').textContent='Pick at least one muscle.';return}try{await putSettings({...settings,spec:p});renderAll();renderAdmin();$('#sp-msg').textContent=p.on?`Specialization saved: ${p.muscles.join(' and ')}, +${p.add} set${p.add>1?'s':''} per exercise.`:'Specialization off.'}catch(e){$('#sp-msg').textContent='Couldn’t save. Try again.'}return}
   if(b.dataset.day){view=+b.dataset.day;renderHero();renderList();return}
+  if(b.id==='cards-reset'){if(confirm('Put the History & PRs cards back in their original order, with every card showing?')){FitcoCards.reset('tfc-history');$('#ap-msg').textContent='Card layout reset.'}return}
   if(b.dataset.hf){hf=b.dataset.hf;pick=null;renderDash();return}
   if(b.id==='lg-more'){lgLimit+=200;renderDash();return}
   if(b.dataset.alt!=null&&modal){modal.pick=+b.dataset.alt;document.querySelectorAll('[data-alt]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#m-custom').value='';return}
