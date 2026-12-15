@@ -15,10 +15,11 @@
 <script>/* Theme: shared by both FitCo apps on this phone (same site). Dark is the default. */
 (function(){var t='dark';try{t=localStorage.getItem('fitco-theme')||'dark'}catch(e){}
 var m=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):(t==='light'?'light':'dark');
-document.documentElement.dataset.theme=m;var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=m==='light'?'#e9eef5':'#0b1d3a'})();</script>
+document.documentElement.dataset.theme=m;if(t==='amoled')document.documentElement.dataset.amoled='1';var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=t==='amoled'?'#000000':m==='light'?'#e9eef5':'#0b1d3a'})();</script>
 <script src="version.js"></script>
 <script src="cards.js"></script>
 <script src="ptr.js"></script>
+<script src="qa.js"></script>
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,6 +45,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <style>.menu{padding:0!important;border-radius:50%!important;overflow:hidden;background:#fff!important;border:2px solid rgba(255,255,255,.35)!important}.menu img{width:100%;height:100%;display:block;border-radius:50%}</style>
+<style>
+/* AMOLED (1.5.8): true black, for OLED screens. Same as Dark, minus the colour glows and glass tints. */
+[data-amoled]{--bg:#000;--bg1:#000;--bg2:#000;--card:#0b0b0b;--glass:#0b0b0b;--glass-strong:#141414;--glass-border:rgba(255,255,255,.12);--line:rgba(255,255,255,.12);--sheet:#0f0f0f}
+[data-amoled] body{background:#000!important}
+[data-amoled] body::before{display:none!important}
+[data-amoled] header.top{background:#000!important}
+[data-amoled] .panel,[data-amoled] .ex,[data-amoled] .kpi,[data-amoled] .card,[data-amoled] .hero,[data-amoled] .day,[data-amoled] .glass,[data-amoled] .cue,[data-amoled] .bar-save,[data-amoled] .drawer,[data-amoled] .qbar{background:#0b0b0b!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-color:rgba(255,255,255,.12)!important}
+[data-amoled] .panel::before,[data-amoled] .panel::after,[data-amoled] .ex::before,[data-amoled] .ex::after,[data-amoled] .hero::before,[data-amoled] .hero::after,[data-amoled] .kpi::after{display:none!important}
+[data-amoled] th{background:#000!important}
+</style>
 </head>
 <body>
 <style>
@@ -66,7 +77,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media (prefers-reduced-motion:reduce){#splash .sp-icon{display:none}#splash .sp-logo,#splash p,#splash .sp-glow{animation:none;opacity:1}}
 </style>
 <div id="splash" aria-hidden="true"><div class="sp-glow"></div><img class="sp-icon" src="icon-512.png" alt=""><img class="sp-logo" src="logo.png" alt=""><div class="sp-text"><p class="sp-greet" id="sp-greet"></p><p class="sp-brand">The Fit <b>Company</b> <small>by JBS</small></p></div></div>
-<script>(function(){var g=document.getElementById('sp-greet');if(g)g.textContent=(function(){var h=new Date().getHours(),i=h>=3&&h<7?0:h>=7&&h<12?1:h>=12&&h<17?2:h>=17&&h<22?3:4,g=['Early morning','Good morning','Good afternoon','Good evening','Late night'],n='';try{var c=JSON.parse(localStorage.getItem('fitco-greet')||'null');if(c&&c[i])g[i]=c[i];n=(localStorage.getItem('fitco-name')||'').trim()}catch(e){}return g[i]+(n?', '+n:'')})();setTimeout(function(){var s=document.getElementById('splash');if(!s)return;s.classList.add('out');setTimeout(function(){s.remove()},700)},2400)})()</script>
+<script>(function(){var g=document.getElementById('sp-greet');if(g)g.textContent=(function(){var h=new Date().getHours(),i=h>=3&&h<7?0:h>=7&&h<12?1:h>=12&&h<17?2:h>=17&&h<22?3:4,g=['Early morning','Good morning','Good afternoon','Good evening','Late night'],n='';try{var c=JSON.parse(localStorage.getItem('fitco-greet')||'null');if(c&&c[i])g[i]=c[i];n=(localStorage.getItem('fitco-name')||'').trim()}catch(e){}return g[i]+(n?', '+n:'')})();setTimeout(function(){var s=document.getElementById('splash');if(!s)return;s.classList.add('out');setTimeout(function(){s.remove()},700)},3000)})()</script>
 <div class="wrap">
 
 <style>
@@ -344,7 +355,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
   <div class="panel">
     <h2>App settings</h2>
     <div class="grid4">
-      <label class="fld">Appearance<select id="ap-theme"><option value="dark">Dark (default)</option><option value="light">Light</option><option value="auto">Match my phone</option></select></label>
+      <label class="fld">Appearance<select id="ap-theme"><option value="dark">Dark (default)</option><option value="amoled">AMOLED (true black)</option><option value="light">Light</option><option value="auto">Match my phone</option></select></label>
       <label class="fld">Rest timer<select id="rt-on"><option value="1">On</option><option value="0">Off</option></select></label>
       <label class="fld">Rest, heavy lifts (≤8 reps)<select id="rt-comp"><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
       <label class="fld">Rest, other lifts<select id="rt-iso"><option value="60">1:00</option><option value="75">1:15</option><option value="90">1:30</option><option value="120">2:00</option></select></label>
@@ -352,7 +363,8 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <div class="grid4" style="margin-top:10px">
       <label class="fld" style="grid-column:1/-1">Your first name (for the greeting when the app opens)<input id="g-name" maxlength="30" placeholder="e.g. Jonathan"></label>
     </div>
-    <div class="acts"><button class="btn" id="cards-reset" type="button">Reset card layout</button></div>
+    <div class="acts"><button class="btn" id="cards-reset" type="button">Reset card layout</button><button class="btn" id="qa-run" type="button">Run checks</button></div>
+    <p class="mute" style="margin:6px 0 0;font-size:13px">Run checks tests every feature on a safe copy (your data and Sheet aren't touched), then restarts the app.</p>
     <details style="margin-top:10px"><summary>Greeting wording</summary><div class="grid4" style="margin-top:8px"><label class="fld">3–7 am<input class="" data-greet="0" maxlength="40"></label><label class="fld">7 am–noon<input class="" data-greet="1" maxlength="40"></label><label class="fld">Noon–5 pm<input class="" data-greet="2" maxlength="40"></label><label class="fld">5–10 pm<input class="" data-greet="3" maxlength="40"></label><label class="fld">10 pm–3 am<input class="" data-greet="4" maxlength="40"></label></div><p class="mute" style="margin:6px 0 0;font-size:13px">Shared by both apps. Clear a box to go back to the original wording.</p></details>
     <p class="mute" style="margin:8px 0 0;font-size:13px">Appearance, your name and the greetings apply to both FitCo apps on this phone. The rest timer starts when you enter reps for a set and buzzes when it's time to go; it skips the gap before a drop set.</p>
     <div class="msg" id="ap-msg"></div>
@@ -377,7 +389,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
       <label class="fld">Cycles per block<input id="a-cycles" type="number" inputmode="numeric" min="1" max="12"></label>
       <label class="fld">Current cycle<input id="a-cycle" type="number" inputmode="numeric" min="1" max="50"></label>
       <label class="fld">Current week<select id="a-week"><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option><option value="5">Week 5 (easy)</option></select></label>
-      <label class="fld">Next day<select id="a-day"></select></label>
+      <label class="fld">Next workout<select id="a-day"></select></label>
     </div>
     <div class="acts"><button class="btn pri" id="a-saveblock">Save block settings</button><button class="btn warn" id="a-newblock">Start new block…</button></div>
     <div class="msg" id="a-msg1"></div>
@@ -447,7 +459,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
       <button class="btn" id="g-reload">Reload from sheet</button>
     </div>
     <div class="acts">
-      <button class="btn" id="g-setup">Set up TFC tabs</button>
+      <button class="btn" id="g-setup">Set up TFC tabs</button><button class="btn" id="g-newperson">Set up for a new person…</button>
       <button class="btn" id="g-import">Import data file…</button>
       <input type="file" id="g-file" accept=".json,application/json" hidden>
       <button class="btn ghost" id="g-signout">Sign out</button>
@@ -658,6 +670,8 @@ let state={...defState(),...(ls.get('cpb-state')||{})};
 let PG=ls.get('cpb-prog3')||clone(DEF);
 let notes=ls.get('cpb-notes')||{};
 let syncCfg={...DEF_SYNC,...(ls.get('cpb-sync')||{})};
+function adoptSharedSheet(){const sh=(()=>{try{return (localStorage.getItem('fitco-sheet-url')||'').trim()}catch(e){return ''}})();if(sh&&!(ls.get('cpb-sync')||{}).url)syncCfg.url=sh}   /* a Sheet set up in the Tracker on this phone */
+adoptSharedSheet();
 let sessions=ls.get('cpb-sessions')||[],view=state.dayIdx||0,tab='workout',hf='cur';
 let mode='ready',saving=false,syncing=false,undoArm=false,draftTimer=null,noteTimer=null;
 let draft=ls.get('cpb-draft')||{};
@@ -807,6 +821,7 @@ function tickRest(){const el=$('#rest');if(!rest){el.hidden=true;el.classList.re
 function setTheme(t){try{localStorage.setItem('fitco-theme',t)}catch(e){}applyTheme()}
 function applyTheme(){let t='dark';try{t=localStorage.getItem('fitco-theme')||'dark'}catch(e){}
   const m=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):(t==='light'?'light':'dark');
+  if(t==='amoled')document.documentElement.dataset.amoled='1';else delete document.documentElement.dataset.amoled;
   document.documentElement.dataset.theme=m;const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=m==='light'?'#e9eef5':'#0b1d3a';if(chartData)paint()}
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme)}catch(e){}
 function setDrawer(open){$('#drawer').hidden=!open;$('#scrim').hidden=!open;$('#menu').setAttribute('aria-expanded',String(open));if(open){const c=$('#drawer [aria-current=page]');if(c)c.focus()}}
@@ -822,7 +837,7 @@ function renderHero(){
   $('#h-title').textContent=d.name;
   const tg=$('#h-tag');tg.textContent=isEasy()?(meta().template==='w531'?'Deload week':'Easy week'):'Build week';tg.className='tag'+(isEasy()?' easy':'');
   $('#h-ex').textContent=d.ex.length;$('#h-min').textContent=`≈${estMin(d)} / ${d.mins}`;
-  $('#chips').innerHTML=`<label class="dp"><span>${view===state.dayIdx?'Next workout':'Viewing'}</span><select id="daysel" aria-label="Workout day">${PG.map((x,i)=>`<option value="${i}"${i===view?' selected':''}>${esc(x.label)} · ${esc(x.name)}${i===state.dayIdx?' (next)':''}</option>`).join('')}</select></label>${view!==state.dayIdx?`<button class="btn" data-day="${state.dayIdx}">↩ Back to next workout</button>`:''}`;
+  $('#chips').innerHTML=view!==state.dayIdx?`<button class="btn" data-day="${state.dayIdx}">↩ Back to next workout</button>`:'';$('#chips').hidden=view===state.dayIdx;
   const cue=$('#cue');cue.className='cue'+(blockDone()?' alert':'');queueMicrotask(()=>{cue.hidden=!cue.textContent.trim()});
   cue.textContent=!d.ex.length?'No exercises on this day yet. Add them in Admin › Exercises.':blockDone()?`Block ${state.block} is done: you've finished ${state.blockCycles} cycles. Time to rotate exercises. Go to Admin and start a new block.`
     :isEasy()?(d.ex.some(is531)?'Deload week: light 5s at 40 / 50 / 60% of training max. Nothing here changes your targets.':'Easy week: weights shown at about 85%. Stop 3+ reps short. Nothing here changes your targets.')
@@ -1294,6 +1309,7 @@ function persistLocal(){ls.set('cpb-state',state);ls.set('cpb-prog3',PG);ls.set(
 
 /* ---- read everything from the sheet ---- */
 async function loadAll(loud){
+  if(window.FITCO_QA)return;   /* never sync while Run checks is going */
   if(!signedIn()||!sheetId(syncCfg.url)){pill();return}
   if(queue.length){await flush();if(queue.length)return}
   try{
@@ -1361,7 +1377,41 @@ function enqueue(op,silent){
   queue.push(op);ls.set('tfc-queue',queue);if(!silent)flush();
 }
 window.FitcoBeforeReload=()=>flush();
+/* ---------- 1.5.8: set up for a new person (same flow as the Tracker; the Sheet link is shared on this phone) ---------- */
+let setupOffered=false;
+function openTfcSetup(auto){
+  const tpls=Object.entries(TEMPLATES).filter(([k])=>k!=='blank').map(([k,t])=>`<option value="${k}"${k==='ul'?' selected':''}>${esc(t.label)}</option>`).join('');
+  openModal(auto?'Welcome! Set up your own space':'Set up for a new person',`${auto?'<p>This phone can’t open the default Sheet, so this looks like a new person. Set up your own; it takes a minute.</p>':'<p class="mute">Use this on the new person’s phone, signed in with their Google account.</p>'}
+    <div class="grid4"><label class="fld" style="grid-column:1/-1">First name<input id="su-name" maxlength="30" value="${esc(nameGet())}"></label>
+    <label class="fld" style="grid-column:1/-1">Google Sheet<select id="su-mode"><option value="create">Make a new Sheet for me</option><option value="paste">I have a Sheet (paste the link)</option></select></label>
+    <label class="fld" style="grid-column:1/-1">Sheet link (if you have one)<input id="su-url" inputmode="url" placeholder="https://docs.google.com/spreadsheets/d/…" value="${esc((()=>{try{return localStorage.getItem('fitco-sheet-url')||''}catch(e){return ''}})())}"></label>
+    <label class="fld" style="grid-column:1/-1">Starting program<select id="su-tpl">${tpls}</select></label></div>
+    <div class="msg" id="su-msg"></div>`,[{id:'cancel',label:'Cancel',cls:'ghost'}],{type:'setup'});
+  $('#m-body').insertAdjacentHTML('beforeend','<div class="acts"><button class="btn pri" id="su-go" type="button">Set up</button></div>');
+}
+function applyTfcSetupFromForm(){
+  const o={name:$('#su-name').value.trim(),mode:$('#su-mode').value,url:$('#su-url').value.trim(),tpl:$('#su-tpl').value};
+  const bad=!o.name?'Enter a first name.':o.mode==='paste'&&!sheetId(o.url)?'That doesn’t look like a Google Sheets link.':'';
+  if(bad){$('#su-msg').textContent=bad;return}
+  $('#su-msg').textContent='Setting up…';$('#su-go').disabled=true;
+  const go=()=>applyTfcSetup(o).then(m=>{closeModal();renderAll();say(m,'ok')}).catch(e=>{$('#su-go').disabled=false;$('#su-msg').textContent='Couldn’t finish: '+(e.message||e.code||e)+'. Check you’re signed in with this person’s Google account.'});
+  if(o.mode==='create'&&!signedIn())signIn().then(go).catch(e=>{$('#su-go').disabled=false;$('#su-msg').textContent=authMsg(e)});else go();
+}
+async function applyTfcSetup(o){
+  let url=o.url;
+  if(o.mode==='create'){
+    let tok=FA.token();if(!tok)tok=await FA.ensure();
+    const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({properties:{title:'FitCo · '+o.name}})});
+    if(!r.ok)throw new Error('Google said '+r.status);const j=await r.json();url=j.spreadsheetUrl||('https://docs.google.com/spreadsheets/d/'+j.spreadsheetId);
+  }
+  nameSet(o.name);try{localStorage.setItem('fitco-sheet-url',url)}catch(e){}
+  await putSync({...syncCfg,url});
+  const id=createProgram(o.tpl,TEMPLATES[o.tpl].name);switchProgram(id);
+  if(signedIn())setupTabs();
+  return `All set, ${o.name} ✓ ${TEMPLATES[o.tpl].name} is your program.`;
+}
 async function flush(prefix){
+  if(window.FITCO_QA)return;
   pill();
   if(flushing||!queue.length||!navigator.onLine||!signedIn()||!sheetId(syncCfg.url)){if(prefix&&queue.length&&!flushing)$('#s-msg').textContent=prefix+(signedIn()?' Will upload when online.':' Tap “Sign in” at the top to upload.');return}
   flushing=true;pill();
@@ -1382,6 +1432,7 @@ function handleErr(e,prefix){
   const c=e&&e.code,p=prefix?prefix+' ':'';
   if(c==='auth')return say(p+'Google sign-in expired. Tap “Sign in” at the top; nothing is lost.','warn');
   if(c==='nosheet')return say(p+'Add your Google Sheet link in Admin › Google Sheet.','warn');
+  if(c==='http'&&(e.status===403||e.status===404)&&!(()=>{try{return localStorage.getItem('fitco-sheet-url')}catch(er){return ''}})()&&!setupOffered){setupOffered=true;setTimeout(()=>openTfcSetup(true),300)}
   if(c==='http'&&e.status===403)return say(p+'Google said no access. Sign in with the Google account that owns the sheet (PLAN.md, troubleshooting).','warn');
   if(c==='http'&&e.status===404)return say(p+'Sheet not found. Check the sheet link in Admin.','warn');
   if(c==='http')return say(p+'Google Sheets error'+(e.status?' '+e.status:'')+': '+String(e.message||'').slice(0,140),'warn');
@@ -1483,7 +1534,7 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='prog-sel'){const id=t.value,nm=(PROGS.list[id]||{}).name;if(switchProgram(id)){renderAll();if(tab==='admin')renderAdmin();say(`Switched to ${nm}. Other programs are untouched.`,'ok')}return}
   if(t.id==='pg-tpl'){renderAdminProgs();return}
-  if(t.id==='daysel'){view=+t.value;renderHero();renderList();scrollTo({top:0});return}
+  if(t.id==='a-day'){const n={...state,dayIdx:+t.value};putState(n).then(()=>{view=n.dayIdx;renderAll();renderAdminBlock();$('#a-msg1').textContent='Next workout set to '+PG[n.dayIdx].label+' · '+PG[n.dayIdx].name+'.'}).catch(()=>{$('#a-msg1').textContent='Couldn’t save. Try again.'});return}
   if(t.id==='g-name'){nameSet(t.value);t.value=nameGet();$('#ap-msg').textContent='Name saved for both apps.';return}
   if(t.dataset&&t.dataset.greet!=null){greetSet(+t.dataset.greet,t.value);t.value=greetGet()[+t.dataset.greet];$('#ap-msg').textContent='Greeting saved.';return}
   if(t.id==='ap-theme'){setTheme(t.value);$('#ap-msg').textContent='Appearance saved for both apps on this phone.';return}
@@ -1515,6 +1566,9 @@ document.addEventListener('click',async ev=>{
   if(b.id==='rest-x'){rest=null;tickRest();return}
   if(b.id==='sp-save'){const p=readSpec();if(p.on&&!p.muscles.length){$('#sp-msg').textContent='Pick at least one muscle.';return}try{await putSettings({...settings,spec:p});renderAll();renderAdmin();$('#sp-msg').textContent=p.on?`Specialization saved: ${p.muscles.join(' and ')}, +${p.add} set${p.add>1?'s':''} per exercise.`:'Specialization off.'}catch(e){$('#sp-msg').textContent='Couldn’t save. Try again.'}return}
   if(b.dataset.day){view=+b.dataset.day;renderHero();renderList();return}
+  if(b.id==='qa-run'){FitcoQA.run('FitCo. Fitness',self.TFC_VERSION);return}
+  if(b.id==='g-newperson'){openTfcSetup(false);return}
+  if(b.id==='su-go'){applyTfcSetupFromForm();return}
   if(b.id==='cards-reset'){openModal('Reset card layout?','<p>Put the History &amp; PRs cards back in their original order, with every card showing?</p>',[{id:'cancel',label:'Keep my layout',cls:'ghost'},{id:'doresetcards',label:'Reset'}],{type:'reset'});return}
   if(b.dataset.hf){hf=b.dataset.hf;pick=null;renderDash();return}
   if(b.id==='lg-more'){lgLimit+=200;renderDash();return}
@@ -1586,6 +1640,34 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;const go=()=>{if(reloading)return;reloading=true;ls.set('cpb-draft',draft);location.reload()};
     if(saving||flushing||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){const iv=setInterval(()=>{if(!saving&&!flushing&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){clearInterval(iv);go()}},2000)}else go()});
 }
+/* ---------- Built-in checks (Admin › Run checks) ----------
+   Grows with each release: every new or changed feature adds its checks here, tagged with the version
+   it arrived in, so running them all is the full regression test. Runs on a safe copy (see qa.js). */
+if(window.FitcoQA){const A=FitcoQA.add,wait=ms=>new Promise(r=>setTimeout(r,ms||30)),clean=()=>{try{closeModal();setDrawer(false)}catch(e){}};
+  A('Safety','1.5.8','Checks never sync or reach Google',async({assert})=>{assert(window.FITCO_QA===true,'QA mode off');const q0=queue.length;await flush();await loadAll();assert(queue.length===q0,'queue changed')});
+  A('Safety','1.5.8','App version is 1.5.8',({eq})=>eq(self.TFC_VERSION,'1.5.8'));
+  A('Workout math','1.0','Weights round to the plate step',({eq})=>{eq(rnd(101,2.5),100);eq(rnd(103.9,5),105);eq(rnd(-3,5),0)});
+  A('Workout math','1.0','Estimated 1-rep max (Epley)',({eq})=>{eq(e1(100,10),133.3);eq(e1(0,12,true),12)});
+  A('Workout math','1.4','Drop set is 75% of the last set',({eq})=>eq(fmt(rnd(200*.75,2.5)),'150'));
+  A('Specialization','1.5','Only adds sets to chosen muscles, never on deload',({eq})=>{const keep=settings.spec;try{settings.spec={on:true,muscles:['Chest'],add:1};const e={m:['Chest'],sets:3};eq(specAdd(e,1),1);eq(specAdd({m:['Back'],sets:3},1),0);eq(specAdd(e,DELOAD()),0)}finally{settings.spec=keep}});
+  A('History & PRs','1.5','PR timeline finds new bests',({eq})=>{const L=[{ts:1,sets:[{k:'m',ex:'a',w:100,r:5}]},{ts:2,sets:[{k:'m',ex:'a',w:105,r:5}]},{ts:3,sets:[{k:'m',ex:'a',w:90,r:5}]}];const t=prTimeline(L);eq(t.events.length,1);eq(t.best.a.w,105)});
+  A('History & PRs','1.5','Weekly stats add up',({eq})=>{const w=weekStats([{ts:5,sets:[{k:'m',ex:'a',w:100,r:10},{k:'m',ex:'a',w:50,r:10}]}],0,10);eq(w.n,1);eq(w.sets,2);eq(w.vol,1500)});
+  A('Programs','1.5','Every starting template has days and exercises',({assert})=>{for(const[k,t]of Object.entries(TEMPLATES))assert(t.days&&t.days.length&&t.days.every(d=>d.ex&&d.ex.length),k+' is empty')});
+  A('Programs','1.5','Create, switch and delete a program',({assert})=>{const before=PROGS.active,id=createProgram('ul','QA test');switchProgram(id);assert(PROGS.active===id,'did not switch');switchProgram(before);deleteProgram(id);assert(!PROGS.list[id],'not deleted')});
+  A('Next workout','1.5.8','Picker is in Admin › Block, not on the Workout page',async({assert})=>{renderAll();renderAdmin();await wait();const s=$('#a-day');assert(s&&s.closest('.panel').querySelector('h2').textContent==='Block','not in the Block card');assert(!$('#daysel'),'still on the Workout page');assert(s.options.length===PG.length,'wrong number of days')});
+  A('Next workout','1.5.8','Choosing a day makes it the next workout',async({eq,assert})=>{const s=$('#a-day'),to=(state.dayIdx+1)%PG.length;s.value=String(to);s.dispatchEvent(new Event('change',{bubbles:true}));await wait(80);eq(state.dayIdx,to);eq(view,to);assert($('#chips').hidden,'back button showing')});
+  A('Next workout','1.5.8','Back to next workout shows only when viewing another day',async({assert})=>{view=(state.dayIdx+1)%PG.length;renderHero();assert(!$('#chips').hidden&&$('#chips [data-day]'),'no back button');view=state.dayIdx;renderHero();assert($('#chips').hidden,'still showing')});
+  A('Appearance','1.5.8','AMOLED is true black',async({assert})=>{const prev=localStorage.getItem('fitco-theme');setTheme('amoled');try{assert(document.documentElement.dataset.amoled==='1','not on');assert(getComputedStyle(document.body).backgroundColor==='rgb(0, 0, 0)','background is '+getComputedStyle(document.body).backgroundColor)}finally{if(prev==null)localStorage.removeItem('fitco-theme');else localStorage.setItem('fitco-theme',prev);applyTheme()}});
+  A('Appearance','1.5.8','AMOLED is in the Appearance list',({assert})=>assert($('#ap-theme option[value=amoled]'),'missing'));
+  A('Splash','1.5.8','Opening screen holds 3 seconds',({assert})=>assert([...document.scripts].some(x=>/\},3000\)\}\)\(\)/.test(x.textContent)),'3000 ms timer not found'));
+  A('Greeting','1.5.3','Five greetings, name shared with the Tracker',({eq})=>{eq(greetGet().length,5);const n=localStorage.getItem('fitco-name');nameSet('Qa');eq(nameGet(),'Qa');if(n==null)localStorage.removeItem('fitco-name');else localStorage.setItem('fitco-name',n)});
+  A('Cards','1.5.3','History cards can be hidden and moved',({assert})=>{assert(window.FitcoCards,'cards not loaded');assert(document.querySelectorAll('[data-card]').length>=2,'no cards')});
+  A('Rest timer','1.5','Rest timer formats time',({eq})=>{eq(mmss(150),'2:30');eq(mmss(59.2),'1:00')});
+  A('More people','1.5.8','Sheet link set up in the Tracker is used here',({eq})=>{const keep=syncCfg,own=ls.get('cpb-sync');try{ls.set('cpb-sync',{...syncCfg,url:''});syncCfg={...syncCfg,url:''};localStorage.setItem('fitco-sheet-url','https://docs.google.com/spreadsheets/d/1QaTestSheetIdAbcdefghijklmnopqrstuvwxyz012/edit');adoptSharedSheet();eq(sheetId(syncCfg.url),'1QaTestSheetIdAbcdefghijklmnopqrstuvwxyz012')}finally{syncCfg=keep;if(own)ls.set('cpb-sync',own)}});
+  A('More people','1.5.8','Setup form opens and checks the name',async({assert})=>{openTfcSetup(false);await wait();assert($('#su-tpl').options.length>=5,'no templates');$('#su-name').value='';applyTfcSetupFromForm();assert(/first name/i.test($('#su-msg').textContent),'no name check');clean()});
+  A('More people','1.5.8','Setup saves name, sheet and program',async({eq})=>{const before=PROGS.active;const m=await applyTfcSetup({name:'Qa',mode:'paste',url:'https://docs.google.com/spreadsheets/d/1QaTestSheetIdAbcdefghijklmnopqrstuvwxyz012/edit',tpl:'fb4'});eq(nameGet(),'Qa');eq(sheetId(syncCfg.url),'1QaTestSheetIdAbcdefghijklmnopqrstuvwxyz012');eq(PROGS.list[PROGS.active].name,TEMPLATES.fb4.name);switchProgram(before)});
+}
+
 }
 </script>
 </body>
