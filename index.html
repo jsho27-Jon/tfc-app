@@ -18,6 +18,7 @@ var m=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'d
 document.documentElement.dataset.theme=m;var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=m==='light'?'#e9eef5':'#0b1d3a'})();</script>
 <script src="version.js"></script>
 <script src="cards.js"></script>
+<script src="ptr.js"></script>
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,6 +43,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>.menu{padding:0!important;border-radius:50%!important;overflow:hidden;background:#fff!important;border:2px solid rgba(255,255,255,.35)!important}.menu img{width:100%;height:100%;display:block;border-radius:50%}</style>
 </head>
 <body>
 <style>
@@ -92,8 +94,8 @@ a.brand img{width:34px;height:34px;border-radius:50%;flex:none;background:#fff}
 .vt{font-size:30px;margin:2px 0 14px}.vt[hidden]{display:none}
 </style>
 <header class="top">
-  <button class="menu" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="drawer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="brand" href="https://fitco.jsho27.workers.dev" target="_blank" rel="noopener" aria-label="The Fit Company by JBS website (opens in your browser)"><img src="logo.png" alt=""><span class="bt"><span class="bn">The Fit <b>Company</b></span><span class="bs">by JBS · FitCo. Fitness</span></span></a>
+  <button class="menu" id="menu" type="button" aria-label="Menu (The Fit Company logo)" aria-expanded="false" aria-controls="drawer"><img src="logo.png" alt=""></button>
+  <a class="brand" href="https://fitco.jsho27.workers.dev" target="_blank" rel="noopener" aria-label="The Fit Company by JBS website (opens in your browser)"><span class="bt"><span class="bn">The Fit <b>Company</b></span><span class="bs">by JBS · FitCo. Fitness</span></span></a>
   <div class="pills"><button id="sync" class="pill" type="button">Loading…</button><span id="gs" class="pill" hidden></span></div>
   <nav class="drawer" id="drawer" aria-label="Sections" hidden>
     <button data-tab="workout" aria-current="page">Workout</button>
@@ -1358,6 +1360,7 @@ function enqueue(op,silent){
   if(op.t==='write'){const last=queue[queue.length-1];if(last&&last.t==='write'){last.tabs=[...new Set([...last.tabs,...op.tabs])];ls.set('tfc-queue',queue);if(!silent)flush();return}}
   queue.push(op);ls.set('tfc-queue',queue);if(!silent)flush();
 }
+window.FitcoBeforeReload=()=>flush();
 async function flush(prefix){
   pill();
   if(flushing||!queue.length||!navigator.onLine||!signedIn()||!sheetId(syncCfg.url)){if(prefix&&queue.length&&!flushing)$('#s-msg').textContent=prefix+(signedIn()?' Will upload when online.':' Tap “Sign in” at the top to upload.');return}

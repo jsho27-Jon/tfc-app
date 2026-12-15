@@ -10,7 +10,7 @@ importScripts('./version.js');
 /* Cache names carry an app prefix: both FitCo apps live on the same site, and each must only ever
    clear ITS OWN old caches (before 1.5.0 each app's update wiped the other app's offline copy). */
 const PREFIX = 'tfc-', VERSION = PREFIX + self.TFC_VERSION;
-const SHELL = ['./', 'index.html', 'config.js', 'version.js', 'auth.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.png', 'cards.js'];
+const SHELL = ['./', 'index.html', 'config.js', 'version.js', 'auth.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.png', 'cards.js', 'ptr.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
