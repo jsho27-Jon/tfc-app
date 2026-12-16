@@ -332,7 +332,9 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
 <style>
 .fld{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
 .fld input,.fld select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);padding:0 10px;font-size:16px;font-weight:500;color:var(--ink);width:100%}
-.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:14px 12px;align-items:end}
+.grid4>.fld,.aex .g>.fld{align-content:end;min-width:0}
+.fld.full,.grid4>.fld:nth-last-child(1 of .fld:not(.full)):nth-child(odd of .fld:not(.full)),.aex .g>.fld:nth-last-child(1 of .fld:not(.wide)):nth-child(odd of .fld:not(.wide)){grid-column:1/-1}   /* a field left on its own gets the whole row */.fld{line-height:1.25}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .dsel{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}
 .dsel button{flex:none;min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:600}
@@ -341,7 +343,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
 .aex-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start}
 .aex-h h3{font-size:19px;flex:1 1 220px;overflow-wrap:anywhere}
 .aex-b{display:flex;gap:6px;flex:none}
-.aex .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}
+.aex .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px;margin-top:10px;align-items:end}
 .aex .wide{grid-column:1/-1}
 .ib{min-width:44px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700}
 .ib.sw{color:var(--blue)}
@@ -358,8 +360,8 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <div class="grid4">
       <label class="fld">Appearance<select id="ap-theme"><option value="dark">Dark (default)</option><option value="amoled">AMOLED (true black)</option><option value="light">Light</option><option value="auto">Match my phone</option></select></label>
       <label class="fld" data-flag="restTimer">Rest timer<select id="rt-on"><option value="1">On</option><option value="0">Off</option></select></label>
-      <label class="fld">Rest, heavy lifts (≤8 reps)<select id="rt-comp"><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
-      <label class="fld">Rest, other lifts<select id="rt-iso"><option value="60">1:00</option><option value="75">1:15</option><option value="90">1:30</option><option value="120">2:00</option></select></label>
+      <label class="fld" data-flag="restTimer">Rest, heavy lifts (≤8 reps)<select id="rt-comp"><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option><option value="240">4:00</option></select></label>
+      <label class="fld" data-flag="restTimer">Rest, other lifts<select id="rt-iso"><option value="60">1:00</option><option value="75">1:15</option><option value="90">1:30</option><option value="120">2:00</option></select></label>
     </div>
     <div class="grid4" style="margin-top:10px">
       <label class="fld" style="grid-column:1/-1">Your first name (for the greeting when the app opens)<input id="g-name" maxlength="30" placeholder="e.g. Jonathan"></label>
@@ -367,7 +369,7 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <div class="acts"><button class="btn" id="cards-reset" type="button">Reset card layout</button><button class="btn admin-only" id="qa-run" type="button">Run checks</button></div>
     <p class="mute admin-only" style="margin:6px 0 0;font-size:13px">Run checks tests every feature on a safe copy (your data and Sheet aren't touched), then restarts the app. Only you see this.</p>
     <details style="margin-top:10px"><summary>Greeting wording</summary><div class="grid4" style="margin-top:8px"><label class="fld">3–7 am<input class="" data-greet="0" maxlength="40"></label><label class="fld">7 am–noon<input class="" data-greet="1" maxlength="40"></label><label class="fld">Noon–5 pm<input class="" data-greet="2" maxlength="40"></label><label class="fld">5–10 pm<input class="" data-greet="3" maxlength="40"></label><label class="fld">10 pm–3 am<input class="" data-greet="4" maxlength="40"></label></div><p class="mute" style="margin:6px 0 0;font-size:13px">Shared by both apps. Clear a box to go back to the original wording.</p></details>
-    <p class="mute" style="margin:8px 0 0;font-size:13px">Appearance, your name and the greetings apply to both FitCo apps on this phone. The rest timer starts when you enter reps for a set and buzzes when it's time to go; it skips the gap before a drop set.</p>
+    <p class="mute" style="margin:8px 0 0;font-size:13px">Appearance, your name and the greetings apply to both FitCo apps on this phone.<span data-flag="restTimer"> The rest timer starts when you enter reps for a set and buzzes when it's time to go; it skips the gap before a drop set.</span></p>
     <div class="msg" id="ap-msg"></div>
   </div>
   <div class="panel">
@@ -387,10 +389,10 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <h2>Block</h2>
     <p class="mute" id="a-blockinfo" style="margin:0 0 10px;font-size:15px"></p>
     <div class="grid4">
+      <label class="fld full">Next workout<select id="a-day"></select></label>
       <label class="fld">Cycles per block<input id="a-cycles" type="number" inputmode="numeric" min="1" max="12"></label>
       <label class="fld">Current cycle<input id="a-cycle" type="number" inputmode="numeric" min="1" max="50"></label>
       <label class="fld">Current week<select id="a-week"><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option><option value="5">Week 5 (easy)</option></select></label>
-      <label class="fld">Next workout<select id="a-day"></select></label>
     </div>
     <div class="acts"><button class="btn pri" id="a-saveblock">Save block settings</button><button class="btn warn" id="a-newblock">Start new block…</button></div>
     <div class="msg" id="a-msg1"></div>
@@ -399,21 +401,22 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
     <h2>Progression</h2>
     <p class="mute" style="margin:0 0 10px;font-size:14px">Load: double progression is always on. When every main set hits the top of the rep range at one weight, the target goes up by the exercise's weight step.</p>
     <div class="grid4">
-      <label class="fld">Goal<select id="p-goal"><option>Hypertrophy</option><option>Strength</option><option>Maintenance / cut</option><option>Custom</option></select></label>
+      <label class="fld full">Goal<select id="p-goal"><option>Hypertrophy</option><option>Strength</option><option>Maintenance / cut</option><option>Custom</option></select></label>
       <label class="fld">Weekly sets, low<input id="p-min" type="number" inputmode="numeric" min="1"></label>
       <label class="fld">Weekly sets, high<input id="p-max" type="number" inputmode="numeric" min="1"></label>
     </div>
     <p class="mute" style="margin:6px 0 14px;font-size:13px">The range drives the dashboard and the sheet. Presets are starting points; edit them freely.</p>
     <label class="tog"><input type="checkbox" id="p-on">Volume progression (add sets over time)</label>
+    <input id="p-start" type="hidden">
     <div class="grid4">
-      <label class="fld">Start sets<input id="p-start" type="number" inputmode="numeric" min="3"></label>
       <label class="fld">Add sets<input id="p-step" type="number" inputmode="numeric" min="0"></label>
       <label class="fld">Every N build weeks<input id="p-every" type="number" inputmode="numeric" min="1" max="4"></label>
       <label class="fld">Each new block adds<input id="p-block" type="number" inputmode="numeric" min="0"></label>
     </div>
     <div class="fld" style="margin-top:10px">Applies to exercises whose main muscle is:</div>
     <div id="p-musc" style="display:flex;flex-wrap:wrap;gap:4px 14px"></div>
-    <div class="fld" style="margin-top:10px">Preview, sets per exercise</div>
+    <p class="mute" style="margin:8px 0 0;font-size:13px">Each exercise starts from its own Sets number (Admin › Exercises). Volume progression adds sets on top of it. Exercises whose muscle isn't ticked just keep their own Sets.</p>
+    <div class="fld" style="margin-top:10px">Preview, sets added per exercise</div>
     <div class="scroll"><table id="p-prev"></table></div>
     <div class="acts"><button class="btn pri" id="p-save">Save progression</button></div>
     <div class="msg" id="p-msg"></div>
@@ -742,6 +745,17 @@ const BLANK_HOWTO=['Add exercises in Admin › Exercises, then set starting weig
 const WAVE={1:[[.65,5],[.75,5],[.85,5]],2:[[.70,3],[.80,3],[.90,3]],3:[[.75,5],[.85,3],[.95,1]],4:[[.40,5],[.50,5],[.60,5]]};
 const wave=wk=>WAVE[Math.min(4,Math.max(1,wk))];
 const is531=e=>!!e&&e.p==='531';
+/* 1.6.0 progression models, kept in the exercise's Progression value (same Sheet column):
+   'top' or 'top:80'          one top set in the rep range, the rest at 85% (or the % given) for the same reps
+   'wave' or 'wave:4-6/8-10/12-15'  sessions of this exercise rotate heavy, medium, light rep ranges; each has its own weight */
+const pModel=e=>String((e&&e.p)||'').split(':')[0];
+const isTop=e=>pModel(e)==='top',isWave=e=>pModel(e)==='wave';
+const boPct=e=>{const v=Number(String(e.p||'').split(':')[1]);return v>=50&&v<=95?v:85};
+const DEF_WAVE=[[4,6],[8,10],[12,15]],WAVE_NAMES=['Heavy','Medium','Light'];
+function waveR(e){const t=String(e.p||'').split(':')[1];if(!t)return DEF_WAVE;const r=t.split('/').map(x=>x.split('-').map(Number));return r.length===3&&r.every(a=>a.length===2&&a[0]>=1&&a[1]>=a[0])?r:DEF_WAVE}
+const waveSlot=e=>mySessions().filter(s=>(s.sets||[]).some(x=>x.ex===e.id&&x.k==='m')).length%3;
+const repLo=e=>isWave(e)?waveR(e)[waveSlot(e)][0]:e.lo,repHi=e=>isWave(e)?waveR(e)[waveSlot(e)][1]:e.hi;
+const bstep=e=>Number(e.inc)>=5?5:2.5;
 const DEF_PROGS=()=>({active:'cpb',list:{cpb:{id:'cpb',name:'Chest Priority Block',template:'cpb',created:'2026-12-12',weeks:5,deload:5}}});
 let PROGS=ls.get('tfc-programs')||DEF_PROGS();
 if(!PROGS.list||!PROGS.list[PROGS.active])PROGS=DEF_PROGS();
@@ -789,15 +803,26 @@ function createProgram(tpl,name,dayLabels){
 
 const isProg=e=>{const v=settings.vp;return !!(v&&v.on&&(v.muscles||[]).includes((e.m||[])[0]))};
 function vpSets(wk,blk){const v=settings.vp,base=Math.max(3,v.start+(blk-1)*v.blockStep);return wk===DELOAD()?base:base+Math.floor((wk-1)/Math.max(1,v.every))*v.step}
+/* 1.6.0: each exercise's own Sets number is its baseline; volume progression ADDS this many on top. */
+const vpAdd=(wk,blk)=>{const v=settings.vp;return Math.max(0,(blk-1)*v.blockStep+(wk===DELOAD()?0:Math.floor((wk-1)/Math.max(1,v.every))*v.step))};
+/* One-time move to per-exercise baselines: exercises that progression used to set get Sets = the old Start
+   sets, so every set count stays exactly the same as in 1.5.9. */
+function migrateVP(){const v=settings.vp;if(!v||v.perEx)return false;let n=0;
+  if(v.on)PG.forEach(d=>d.ex.forEach(e=>{if(isProg(e)&&!is531(e)&&e.sets!==Math.max(3,v.start)){e.sets=Math.max(3,v.start);n++}}));
+  settings={...settings,vp:{...v,perEx:1}};ls.set('cpb-settings',settings);persistLocal();enqueue({t:'write',tabs:['prog','set','sum']});return n}
 /* Specialization only ever ADDS sets, to exercises whose main muscle is picked (not 5/3/1 main lifts, not easy weeks). */
 const specAdd=(e,wk=state.week)=>{const p=settings.spec;if(!p||!p.on||!FitcoFlags.on('specialization')||is531(e)||wk===DELOAD())return 0;return (p.muscles||[]).includes((e.m||[])[0])?Math.max(1,Math.min(2,Number(p.add)||1)):0};
-const setsFor=(e,wk=state.week,blk=state.block)=>(is531(e)?3:isProg(e)?vpSets(wk,blk):e.sets)+specAdd(e,wk);
+const setsFor=(e,wk=state.week,blk=state.block)=>(is531(e)?3:e.sets+(isProg(e)?vpAdd(wk,blk):0))+specAdd(e,wk);
 const estMin=d=>Math.round(8+d.ex.reduce((a,e)=>a+setsFor(e)*(e.lo<=8?3:2)+e.drops,0));
-const vpText=()=>{const v=settings.vp;return v.on?`${v.muscles.join(', ')}: start ${v.start} sets, +${v.step} every ${v.every} build week${v.every>1?'s':''}, +${v.blockStep} start set per new block; easy week drops to the block start`:'Off'};
+const vpText=()=>{const v=settings.vp;return v.on?`${v.muscles.join(', ')}: each exercise starts at its own sets, +${v.step} every ${v.every} build week${v.every>1?'s':''}, +${v.blockStep} per new block; easy week drops back to the block start`:'Off'};
 async function putSettings(x){settings=x;ls.set('cpb-settings',x);enqueue({t:'write',tabs:['set','sum']})}
 
 function targetW(e,i){if(is531(e)){const t=state.targets[e.id];if(!t||!t.tm)return null;const w=wave(state.week)[i];return w?rnd(t.tm*w[0],5):null}
-  const t=state.targets[e.id];if(!t||!Array.isArray(t.w))return null;const w=t.w[i]??t.w[t.w.length-1];if(w==null)return null;return isEasy()?rnd(w*.85,2.5):w}
+  const t=state.targets[e.id];
+  if(isWave(e)){const w=t&&Array.isArray(t.wv)?t.wv[waveSlot(e)]:null;return w==null?null:isEasy()?rnd(w*.85,2.5):w}
+  if(!t||!Array.isArray(t.w))return null;
+  if(isTop(e)){const top=t.w[0];if(top==null)return null;const w=i===0?top:rnd(top*boPct(e)/100,bstep(e));return isEasy()?rnd(w*.85,2.5):w}
+  const w=t.w[i]??t.w[t.w.length-1];if(w==null)return null;return isEasy()?rnd(w*.85,2.5):w}
 function dd(){const k=dkey(PG[view]);return draft[k]||(draft[k]={})}
 function setSync(t,c){const s=$('#sync');s.textContent=t;s.className='pill '+(c||'')}
 function setGs(){}
@@ -855,8 +880,10 @@ function renderHero(){
 }
 function rowHTML(e,k,i){
   const v=(dd()[e.id]||{})[k+i]||{},tw=k==='m'?targetW(e,i):null;
-  const ph=k==='m'?(tw!=null?fmt(tw):(e.bw?'0':'lb')):'lb';let rp=k==='m'?`${e.lo}–${e.hi}`:'reps';
-  let lab=k==='m'?`Set ${i+1}<small>${e.lo}–${e.hi} reps</small>`:`Drop ${i+1}<small>25% lighter than ${i?'drop '+i:'last set'}</small>`;
+  const lo=repLo(e),hi=repHi(e);
+  const ph=k==='m'?(tw!=null?fmt(tw):(e.bw?'0':'lb')):'lb';let rp=k==='m'?`${lo}–${hi}`:'reps';
+  let lab=k==='m'?`Set ${i+1}<small>${lo}–${hi} reps</small>`:`Drop ${i+1}<small>25% lighter than ${i?'drop '+i:'last set'}</small>`;
+  if(k==='m'&&isTop(e))lab=i===0?`Top set<small>${lo}–${hi} reps</small>`:`Back-off ${i}<small>${boPct(e)}% × ${lo}–${hi}</small>`;
   if(k==='m'&&is531(e)){const w=wave(state.week)[i]||[0,0],plus=i===2&&!isEasy()?'+':'';rp=`${w[1]}${plus}`;lab=`Set ${i+1}<small>${Math.round(w[0]*100)}% × ${w[1]}${plus}</small>`}
   const al=`${esc(e.name)} ${k==='m'?'set':'drop'} ${i+1}`;
   return `<div class="row${k==='d'?' drop':''}"><div class="lab">${lab}</div>
@@ -868,9 +895,10 @@ function renderList(){
   const PR=prTimeline(mySessions()).best;
   $('#list').innerHTML=PG[view].ex.map((e,n)=>{
     const t=state.targets[e.id],tw=targetW(e,0),last=state.last[e.id],pr=PR[e.id],sp=specAdd(e);
-    const tgt=is531(e)?(t&&t.tm?`<b>TM ${fmt(t.tm)} · ${[0,1,2].map(i=>fmt(targetW(e,i))).join(' / ')} lb</b>`:'<b>Training max not set yet</b>'):tw!=null?`<b>${fmt(tw)} lb × ${e.lo}–${e.hi}</b>`:`<b>Pick a weight × ${e.lo}–${e.hi}</b>`;
+    const lo=repLo(e),hi=repHi(e),wl=isWave(e)?`${WAVE_NAMES[waveSlot(e)]} day · `:'';
+    const tgt=is531(e)?(t&&t.tm?`<b>TM ${fmt(t.tm)} · ${[0,1,2].map(i=>fmt(targetW(e,i))).join(' / ')} lb</b>`:'<b>Training max not set yet</b>'):tw!=null?`<b>${wl}${isTop(e)?'top ':''}${fmt(tw)} lb × ${lo}–${hi}</b>`:`<b>${wl}Pick a weight × ${lo}–${hi}</b>`;
     let rows='';for(let i=0;i<setsFor(e);i++)rows+=rowHTML(e,'m',i);for(let i=0;i<e.drops;i++)rows+=rowHTML(e,'d',i);
-    const note=isEasy()?(is531(e)?'Deload: the training max does not change.':'Easy week: no progression.'):(t&&t.note?t.note:is531(e)?'First time: log your three sets; the training max is worked out from your top set.':(e.bw?'Log added weight; 0 = bodyweight.':`First time: pick a weight you can do for about ${e.hi} reps with 1–2 left.`));
+    const note=isEasy()?(is531(e)?'Deload: the training max does not change.':'Easy week: no progression.'):(t&&t.note?t.note:is531(e)?'First time: log your three sets; the training max is worked out from your top set.':(e.bw?'Log added weight; 0 = bodyweight.':`First time: pick a weight you can do for about ${repHi(e)} reps with 1–2 left.`));
     return `<article class="ex"><div class="ex-h"><div class="num">${String(n+1).padStart(2,'0')}</div><div><h3>${esc(e.name)}</h3><div class="mg">${esc(e.mg)}${sp?` · <span class="spec">★ Specialization +${sp} set${sp>1?'s':''}</span>`:''}</div></div></div>
     <div class="tline"><span>Target ${tgt}</span><span>Last <b>${last?esc(last):'—'}</b></span>${pr?`<span>PR <b style="color:var(--lime)">${fmt(pr.w)} × ${pr.r}</b></span>`:''}</div>
     <div class="colh"><span></span><span>Weight · lb</span><span>Reps</span><span></span></div>
@@ -933,6 +961,12 @@ function progress(s,sets){
       let note=`Training max ${fmt(tm)} lb.`;
       if(s.week===3){const need=wave(3)[2][1];if(top.r>=need){tm+=e.inc;note=`Top set ${top.r} reps. Training max up ${fmt(e.inc)} lb to ${fmt(tm)} for next cycle.`}else note=`Top set ${top.r} < ${need}: training max held at ${fmt(tm)} lb.`}
       targets[e.id]={tm,w:[],note};return}
+    if(isTop(e)){const top=main[0],hi=e.hi;last[e.id]=main.map(x=>`${fmt(x.w)}×${x.r}`).join(', ');
+      targets[e.id]=top.r>=hi?{w:[top.w+e.inc],note:`Top set hit ${hi}. Up ${fmt(e.inc)} lb; back-offs follow at ${boPct(e)}%.`}:{w:[top.w],note:`Repeat a ${fmt(top.w)} lb top set; build toward ${hi} reps.`};return}
+    if(isWave(e)){const sl=waveSlot(e),[,hi]=waveR(e)[sl],ws=main.map(x=>x.w),same=ws.every(w=>w===ws[0]),hit=main.length>=setsFor(e)&&main.every(x=>x.r>=hi);
+      const wv=((targets[e.id]&&targets[e.id].wv)||[null,null,null]).slice();wv[sl]=same&&hit?ws[0]+e.inc:Math.max(...ws);
+      last[e.id]=`${WAVE_NAMES[sl]}: `+(same?`${fmt(ws[0])} × ${main.map(x=>x.r).join(', ')}`:main.map(x=>`${fmt(x.w)}×${x.r}`).join(', '));
+      targets[e.id]={wv,w:[],note:same&&hit?`${WAVE_NAMES[sl]} day hit ${hi} on every set. Up ${fmt(e.inc)} lb next ${WAVE_NAMES[sl].toLowerCase()} day.`:`${WAVE_NAMES[sl]} day: repeat ${fmt(wv[sl])} lb next time; build toward ${hi}.`};return}
     const ws=main.map(x=>x.w),same=ws.every(w=>w===ws[0]),hit=main.length>=setsFor(e)&&main.every(x=>x.r>=e.hi);
     last[e.id]=same?`${fmt(ws[0])} × ${main.map(x=>x.r).join(', ')}`:main.map(x=>`${fmt(x.w)}×${x.r}`).join(', ');
     targets[e.id]=same&&hit?{w:Array(setsFor(e)).fill(ws[0]+e.inc),note:`All sets hit ${e.hi}. Up ${fmt(e.inc)} lb.`}
@@ -1124,13 +1158,16 @@ function renderAdminEx(){
       <label class="fld">Label<input data-e="${i}" data-p="mg" value="${esc(e.mg)}"></label>
       <label class="fld">Counts as<select data-e="${i}" data-p="m0">${sel((e.m||[])[0])}</select></label>
       <label class="fld">Also counts<select data-e="${i}" data-p="m1">${sel((e.m||[])[1],1)}</select></label>
-      <label class="fld">Progression<select data-e="${i}" data-p="p"><option value="">Double progression</option><option value="531"${is531(e)?' selected':''}>5/3/1 main lift</option></select></label>
-      <label class="fld">${is531(e)?'Sets · 5/3/1 (3)':isProg(e)?`Sets · auto (${setsFor(e)} this week)`:'Sets (min 3)'}<input data-e="${i}" data-p="sets" type="number" inputmode="numeric" min="3" value="${e.sets}"${is531(e)?' disabled title="5/3/1 uses 3 sets"':isProg(e)?' disabled title="Set by volume progression"':''}></label>
+      <label class="fld">Bodyweight<select data-e="${i}" data-p="bw"><option value="0"${e.bw?'':' selected'}>No</option><option value="1"${e.bw?' selected':''}>Yes</option></select></label>
+      <label class="fld wide">Progression<select data-e="${i}" data-p="p"><option value="">Double progression</option><option value="top"${isTop(e)?' selected':''}>Top set + back-offs</option><option value="wave"${isWave(e)?' selected':''}>Wave (heavy, medium, light)</option><option value="531"${is531(e)?' selected':''}>5/3/1 main lift</option></select></label>
+      ${isWave(e)?`<label class="fld wide">Wave reps: heavy / medium / light<input data-e="${i}" data-p="wr" inputmode="text" value="${waveR(e).map(a=>a.join('-')).join(' / ')}" placeholder="4-6 / 8-10 / 12-15"></label>`:''}
+      <label class="fld">${is531(e)?'Sets · 5/3/1 (3)':'Sets (baseline, min 3)'}<input data-e="${i}" data-p="sets" type="number" inputmode="numeric" min="3" value="${e.sets}"${is531(e)?' disabled title="5/3/1 uses 3 sets"':''}></label>
+      <label class="fld">Weight step<input data-e="${i}" data-p="inc" type="number" inputmode="decimal" value="${e.inc}"></label>
       <label class="fld">Reps low<input data-e="${i}" data-p="lo" type="number" inputmode="numeric" value="${e.lo}"></label>
       <label class="fld">Reps high<input data-e="${i}" data-p="hi" type="number" inputmode="numeric" value="${e.hi}"></label>
       <label class="fld">Drop sets<select data-e="${i}" data-p="drops">${[0,1,2].map(n=>`<option${n===e.drops?' selected':''}>${n}</option>`).join('')}</select></label>
-      <label class="fld">Weight step<input data-e="${i}" data-p="inc" type="number" inputmode="decimal" value="${e.inc}"></label>
-      <label class="fld">Bodyweight<select data-e="${i}" data-p="bw"><option value="0"${e.bw?'':' selected'}>No</option><option value="1"${e.bw?' selected':''}>Yes</option></select></label>
+      ${isTop(e)?`<label class="fld">Back-off weight (% of top)<input data-e="${i}" data-p="bo" type="number" inputmode="numeric" min="50" max="95" value="${boPct(e)}"></label>`:''}
+      ${isProg(e)&&!is531(e)?`<p class="fld wide" style="margin:-6px 0 0;font-weight:500">Volume progression adds ${vpAdd(state.week,state.block)} this week: ${setsFor(e)} sets.</p>`:''}
       <label class="fld wide">Indirect work for (comma separated, counts half)<input data-e="${i}" data-p="ind" value="${esc((e.ind||[]).join(', '))}" placeholder="e.g. Biceps, Rear delts"></label>
       <label class="fld wide">Swap options (comma separated)<input data-e="${i}" data-p="alts" value="${esc((e.alts||[]).join(', '))}"></label>
     </div></div>`).join('')||'<p class="mute">No exercises on this day.</p>';
@@ -1166,12 +1203,12 @@ function renderAdminProg(src){
 function readProg(){
   const n=(id,min,d)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:Math.max(min,v)};
   const gname=$('#p-goal').value,mn=n('#p-min',1,10),mx=Math.max(mn,n('#p-max',1,20));
-  return {...settings,goal:{name:gname,min:mn,max:mx},vp:{on:$('#p-on').checked,start:n('#p-start',3,3),step:n('#p-step',0,1),every:Math.min(4,n('#p-every',1,2)),blockStep:n('#p-block',0,1),muscles:[...document.querySelectorAll('[data-pm]:checked')].map(c=>c.dataset.pm)}};
+  return {...settings,goal:{name:gname,min:mn,max:mx},vp:{...settings.vp,on:$('#p-on').checked,start:n('#p-start',3,3),step:n('#p-step',0,1),every:Math.min(4,n('#p-every',1,2)),blockStep:n('#p-block',0,1),muscles:[...document.querySelectorAll('[data-pm]:checked')].map(c=>c.dataset.pm)}};
 }
 function drawPreview(x){
   const keep=settings;settings=x;
   const wks=Array.from({length:WEEKS()},(_,i)=>i+1);
-  const rows=[1,2,3].map(b=>`<tr><td>Block ${b}</td>${wks.map(w=>`<td class="n"${b===state.block&&w===state.week?' style="color:var(--lime);font-weight:700"':''}>${x.vp.on?vpSets(w,b):'—'}</td>`).join('')}</tr>`).join('');
+  const rows=[1,2,3].map(b=>`<tr><td>Block ${b}</td>${wks.map(w=>`<td class="n"${b===state.block&&w===state.week?' style="color:var(--lime);font-weight:700"':''}>${x.vp.on?'+'+vpAdd(w,b):'—'}</td>`).join('')}</tr>`).join('');
   $('#p-prev').innerHTML=`<thead><tr><th></th>${wks.map(w=>`<th>Wk ${w}${w===DELOAD()?' easy':''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
   settings=keep;
 }
@@ -1198,7 +1235,7 @@ function renderAdminProgs(){
   const tp=$('#pg-tpl').value;$('#pg-days-f').hidden=tp!=='blank';$('#pg-name').placeholder=TEMPLATES[tp]?TEMPLATES[tp].name:'My program';
 }
 const mySessionsFor=id=>sessions.filter(s=>pidOf(s)===id);
-function renderAll(){renderProgBar();renderHowTo();renderHero();renderList();renderProgram();if(tab==='history')renderDash();if(tab==='admin')renderAdmin()}
+function renderAll(){migrateVP();renderProgBar();renderHowTo();renderHero();renderList();renderProgram();if(tab==='history')renderDash();if(tab==='admin')renderAdmin()}
 
 /* ---------- Google sign-in + Sheets storage (standalone) ----------
    The Google Sheet is the database. Local copies (localStorage) keep the app usable offline.
@@ -1276,7 +1313,7 @@ function rowsFor(k){
   if(k==='prog')return [HEAD.prog,...allBundles().flatMap(b=>b.PG.flatMap(d=>d.ex.length?d.ex.map(e=>[d.key,d.label,d.name,d.mins,e.id,e.name,e.mg||'',(e.m||[])[0]||'',(e.m||[])[1]||'',(e.ind||[]).join(', '),e.sets,e.lo,e.hi,e.drops,e.inc,e.bw?'Yes':'No',(e.alts||[]).join(', '),e.p||'',b.meta.id==='cpb'?'':b.meta.id])
     :[[d.key,d.label,d.name,d.mins,'','','','','','','','','','','','','','',b.meta.id==='cpb'?'':b.meta.id]]))];   /* a day with no exercises yet keeps a placeholder row */
   if(k==='tg')return [HEAD.tg,...allBundles().flatMap(b=>{const st=b.state,ids=new Set([...Object.keys(st.targets||{}),...Object.keys(st.last||{})]);
-    return [...ids].map(id=>{const t=st.targets[id]||{},e=exOfAny(id);return [id,e?e.name:'',t.tm?`TM ${t.tm}`:(t.w||[]).join(', '),t.note||'',st.last[id]||'',b.meta.id==='cpb'?'':b.meta.id]})})];
+    return [...ids].map(id=>{const t=st.targets[id]||{},e=exOfAny(id);return [id,e?e.name:'',t.tm?`TM ${t.tm}`:Array.isArray(t.wv)?`WAVE ${t.wv.map(x=>x??'').join('/')}`:(t.w||[]).join(', '),t.note||'',st.last[id]||'',b.meta.id==='cpb'?'':b.meta.id]})})];
   if(k==='notes')return [HEAD.notes,...Object.entries(notes).filter(([,v])=>String(v).trim()).map(([id,v])=>[id,(exOfAny(id)||{}).name||'',v])];
   if(k==='progs')return [HEAD.progs,...allBundles().map(b=>{const st=b.state,m=b.meta;return [m.id,m.name,m.template||'',m.id===PROGS.active?'Yes':'No',st.block,st.blockCycles,ymd(st.blockStart||Date.now()),st.cycle,st.week,st.dayIdx,m.weeks||5,m.deload||m.weeks||5,JSON.stringify(b.settings),m.created||'']})];
   if(k==='set'){const g=settings.goal,v=settings.vp,sp=settings.spec;return [HEAD.set,
@@ -1295,11 +1332,12 @@ const pidCol=v=>String(v??'').trim()||'cpb';
 function parseProg(rows){const by={};body(rows).forEach(r=>{const k=String(r[0]||'').trim();if(!k)return;const P=by[pidCol(r[18])]||(by[pidCol(r[18])]={days:[],map:{}});
   let d=P.map[k];if(!d){d=P.map[k]={key:k,label:String(r[1]||k),name:String(r[2]||''),mins:num(r[3],60),ex:[]};P.days.push(d)}
   if(!String(r[4]??'').trim()&&!String(r[5]??'').trim())return;   /* placeholder row for an empty day */
-  d.ex.push({id:String(r[4]||newId()),name:String(r[5]||'Exercise'),mg:String(r[6]||''),m:[r[7],r[8]].map(x=>String(x||'').trim()).filter(Boolean),ind:list(r[9]),sets:Math.max(3,num(r[10],3)),lo:num(r[11],8),hi:num(r[12],12),drops:num(r[13],0),inc:num(r[14],5),bw:yes(r[15])?1:0,alts:list(r[16]),...(String(r[17]||'').trim()==='531'?{p:'531'}:{})})});
+  d.ex.push({id:String(r[4]||newId()),name:String(r[5]||'Exercise'),mg:String(r[6]||''),m:[r[7],r[8]].map(x=>String(x||'').trim()).filter(Boolean),ind:list(r[9]),sets:Math.max(3,num(r[10],3)),lo:num(r[11],8),hi:num(r[12],12),drops:num(r[13],0),inc:num(r[14],5),bw:yes(r[15])?1:0,alts:list(r[16]),...(String(r[17]||'').trim()?{p:String(r[17]).trim()}:{})})});
   const out={};Object.entries(by).forEach(([pid,P])=>out[pid]=P.days);return out}
 function parseTg(rows){const by={};body(rows).forEach(r=>{const id=String(r[0]||'').trim();if(!id)return;const B=by[pidCol(r[5])]||(by[pidCol(r[5])]={targets:{},last:{}});
   const c=String(r[2]??'').trim();
   if(/^TM\s*/i.test(c)){const tm=num(c.replace(/^TM\s*/i,''),NaN);if(!isNaN(tm))B.targets[id]={tm,w:[],note:String(r[3]||'')}}
+  else if(/^WAVE\s*/i.test(c)){const wv=c.replace(/^WAVE\s*/i,'').split('/').map(x=>x.trim()===''?null:Number(x));while(wv.length<3)wv.push(null);B.targets[id]={wv:wv.slice(0,3).map(x=>x==null||isNaN(x)?null:x),w:[],note:String(r[3]||'')}}
   else{const w=list(c).map(Number).filter(n=>!isNaN(n));if(w.length)B.targets[id]={w,note:String(r[3]||'')}}
   if(String(r[4]||'').trim())B.last[id]=String(r[4])});return by}
 function parseProgs(rows){const out={};body(rows).forEach(r=>{const id=String(r[0]||'').trim();if(!id)return;let st=null;try{st=JSON.parse(String(r[12]||''))}catch(e){}
@@ -1540,7 +1578,9 @@ document.addEventListener('input',ev=>{
     else if(p==='m1')e.m=[(e.m||[])[0]||'Chest',...(v?[v]:[])];
     else if(p==='alts')e.alts=v.split(',').map(s=>s.trim()).filter(Boolean);
     else if(p==='ind')e.ind=v.split(',').map(s=>s.trim()).map(s=>GROUPS.find(g=>g.toLowerCase()===s.toLowerCase())).filter(Boolean);
-    else if(p==='p'){if(v==='531')e.p='531';else delete e.p;renderAdminEx()}
+    else if(p==='p'){if(v==='531'||v==='top'||v==='wave')e.p=v;else delete e.p;renderAdminEx()}
+    else if(p==='bo'){const n=Math.round(Number(v));if(n>=50&&n<=95)e.p='top:'+n}
+    else if(p==='wr'){const r=String(v).split('/').map(x=>x.trim().split(/\s*[-–]\s*/).map(Number));if(r.length===3&&r.every(a=>a.length===2&&a[0]>=1&&a[1]>=a[0]))e.p='wave:'+r.map(a=>a.join('-')).join('/')}
     else e[p]=v;
     $('#a-msg2').textContent='Unsaved changes';return}
   if(t.id==='a-dlabel'&&edit){edit[aDay].label=t.value.trim()||edit[aDay].label;$('#a-msg2').textContent='Unsaved changes'}
@@ -1680,7 +1720,29 @@ if(window.FitcoQA){const A=FitcoQA.add,wait=ms=>new Promise(r=>setTimeout(r,ms||
     const before=PROGS.active,tk=FA.token;FA.token=()=>'tok';try{const m=await applyTfcSetup({name:'Qa',mode:'paste',url:'https://docs.google.com/spreadsheets/d/1QaTestSheetIdAbcdefghijklmnopqrstuvwxyz012/edit',tpl:'ul'});
       const c=calls.find(x=>x[0].includes('/permissions'));assert(c&&JSON.parse(c[1].body).emailAddress==='fitco.jbs@gmail.com','not shared');assert(/shared with your coach/.test(m),'message: '+m)}finally{window.fetch=real;FA.token=tk;switchProgram(before);asUser(null)}});
   A('Uploads','1.5.9','Waiting changes say why they wait',({assert})=>{const keep=queue.splice(0);queue.push({t:'write',tabs:['set']});try{renderAdminSync();const t=$('#g-msg').textContent;assert(/1 change saved on this phone, waiting to upload/.test(t),t);if(!signedIn())assert(/sign in to upload/.test(t),t)}finally{queue.splice(0,queue.length,...keep);renderAdminSync()}});
-  A('Safety','1.5.8','App version matches this release',({eq})=>eq(self.TFC_VERSION,'1.5.9'));
+  /* ---- 1.6.0 ---- */
+  A('Feature flags','1.6.0','Rest timer off removes every rest timer field and its help text',async({assert})=>{asUser('beta@example.com');localStorage.setItem('fitco-flags',JSON.stringify({restTimer:false}));FitcoFlags.apply();showTab('admin');renderAdmin();await wait();
+    try{const vis=[...document.querySelectorAll('[data-flag=restTimer]')].filter(shown);assert(!vis.length,vis.length+' rest pieces showing');assert(!shown($('#rt-comp'))&&!shown($('#rt-iso')),'rest time fields showing')}finally{localStorage.removeItem('fitco-flags');asUser(null)}});
+  A('Fields','1.6.0','App settings fields line up and fill their space',async({assert})=>{showTab('admin');renderAdmin();await wait();const fs=[...document.querySelectorAll('#ap-theme,#rt-on,#rt-comp,#rt-iso')].filter(shown).map(x=>x.getBoundingClientRect());
+    assert(fs.length>=2,'fields missing');assert(fs.every(r=>r.width>=130),'a field is too narrow');const rows={};fs.forEach(r=>{const k=Math.round(r.top/20);(rows[k]=rows[k]||[]).push(r.bottom)});assert(Object.values(rows).every(b=>Math.max(...b)-Math.min(...b)<2),'bottoms not even')});
+  A('Sets','1.6.0','Sets field is editable for progression exercises; progression adds on top',({assert,eq})=>{const keep=clone(settings),d=PG[0],e=d.ex.find(x=>!is531(x));assert(e,'no exercise');const s0=e.sets;
+    try{settings={...settings,vp:{...settings.vp,on:true,perEx:1,muscles:[(e.m||[])[0]],step:1,every:1,blockStep:0}};e.sets=4;eq(setsFor(e,1,1),4+specAdd(e,1));eq(setsFor(e,3,1),6+specAdd(e,3));
+      edit=null;aDay=0;renderAdminEx();const f=document.querySelector('#a-ex [data-p=sets]:not([disabled])');assert(f,'Sets field locked')}finally{settings=keep;e.sets=s0;edit=null}});
+  A('Sets','1.6.0','Switching to per-exercise baselines keeps every set count the same',({eq})=>{const keep=clone(settings),PG0=clone(PG),e=PG[0].ex.find(x=>!is531(x));
+    try{settings={...settings,vp:{...settings.vp,on:true,start:3,step:1,every:2,blockStep:1,muscles:[(e.m||[])[0]]}};delete settings.vp.perEx;e.sets=5;const before=vpSets(3,2);migrateVP();eq(e.sets,3);eq(setsFor(e,3,2)-specAdd(e,3),before);eq(settings.vp.perEx,1)}
+    finally{settings=keep;PG=PG0;ls.set('cpb-settings',settings)}});
+  A('Top set','1.6.0','Back-offs at 85% of the top set; top set moves up when it hits the top of the range',({eq})=>{const keep=clone(state),PG0=clone(PG),e=PG[view].ex.find(x=>!is531(x));
+    try{e.p='top';e.inc=5;e.hi=8;e.lo=6;state.targets[e.id]={w:[200]};const easy=isEasy();if(!easy){eq(targetW(e,0),200);eq(targetW(e,1),170)}eq(boPct({p:'top:80'}),80);
+      if(!easy){const n=progress(state,[{ex:e.id,k:'m',w:200,r:8},{ex:e.id,k:'m',w:170,r:8}]);eq(n.targets[e.id].w[0],205);const m=progress(state,[{ex:e.id,k:'m',w:200,r:7}]);eq(m.targets[e.id].w[0],200)}}
+    finally{state=keep;PG=PG0}});
+  A('Wave','1.6.0','Heavy, medium, light rotate by session, each with its own weight',({eq})=>{const keep=clone(state),PG0=clone(PG),S0=sessions,e=PG[view].ex.find(x=>!is531(x));
+    try{e.p='wave';e.inc=5;sessions=S0.filter(s=>!(s.sets||[]).some(x=>x.ex===e.id));eq(waveSlot(e),0);eq(repLo(e),4);eq(repHi(e),6);state.targets[e.id]={wv:[200,170,140],w:[]};
+      if(!isEasy()){eq(targetW(e,0),200);const n=progress(state,Array.from({length:setsFor(e)},()=>({ex:e.id,k:'m',w:200,r:6})));eq(n.targets[e.id].wv[0],205);eq(n.targets[e.id].wv[1],170)}
+      sessions=[{id:'qa1',program:PROGS.active,sets:[{ex:e.id,k:'m',w:200,r:6}]},...sessions];eq(waveSlot(e),1);eq(repLo(e),8);eq(waveR({p:'wave:3-5/6-8/10-12'})[2][1],12)}
+    finally{state=keep;PG=PG0;sessions=S0}});
+  A('Wave','1.6.0','Wave weights and models survive a trip through the Sheet',({eq})=>{const tg=parseTg([HEAD.tg,['x1','X','WAVE 200/170/','note','','']]);eq(JSON.stringify(tg.cpb.targets.x1.wv),JSON.stringify([200,170,null]));
+    const pr=parseProg([HEAD.prog,['d1','Day 1','Day',60,'x1','Row','','Back','','',3,8,12,0,5,'No','','top:80','']]);eq(pr.cpb[0].ex[0].p,'top:80')});
+  A('Safety','1.5.8','App version matches this release',({eq})=>eq(self.TFC_VERSION,'1.6.0'));
   A('Workout math','1.0','Weights round to the plate step',({eq})=>{eq(rnd(101,2.5),100);eq(rnd(103.9,5),105);eq(rnd(-3,5),0)});
   A('Workout math','1.0','Estimated 1-rep max (Epley)',({eq})=>{eq(e1(100,10),133.3);eq(e1(0,12,true),12)});
   A('Workout math','1.4','Drop set is 75% of the last set',({eq})=>eq(fmt(rnd(200*.75,2.5)),'150'));
