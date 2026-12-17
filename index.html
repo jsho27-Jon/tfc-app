@@ -21,6 +21,7 @@ document.documentElement.dataset.theme=m;if(t==='amoled')document.documentElemen
 <script src="ptr.js"></script>
 <script src="qa.js"></script>
 <script src="flags.js"></script>
+<script src="extras.js"></script>
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -476,7 +477,13 @@ tbody tr.sel{background:rgba(61,139,255,.16)}tbody tr[data-pick]{cursor:pointer}
   <div class="panel admin-only">
     <h2>People &amp; features</h2>
     <p class="mute" style="margin:0 0 10px;font-size:14px">Everyone who has signed in. Turn features on or off for each person. "Default" means they get it unless it's still unfinished. Only you see this.</p>
-    <div id="fc-people"><button class="btn" id="fc-load" type="button">Show people</button></div>
+    <div class="acts"><button class="btn pri" id="fx-invite" type="button">Invite someone…</button><button class="btn" id="fx-log" type="button">Log &amp; invites</button></div><div id="fx-logbox"></div>
+    <div id="fc-people" style="margin-top:10px"><button class="btn" id="fc-load" type="button">Show people</button></div>
+  </div>
+  <div class="panel">
+    <h2>Help</h2>
+    <div class="acts"><button class="btn" id="fx-help" type="button">Help &amp; FAQ</button><button class="btn" id="fx-report" type="button">Report a problem</button><button class="btn" id="fx-new" type="button">What's new</button><button class="btn" id="fx-tour" type="button">Replay the tour</button></div>
+    <div class="acts"><button class="btn" id="fx-leave" type="button">Delete my data from this phone…</button></div>
   </div>
 </section>
 
@@ -1181,6 +1188,13 @@ function renderAdminTg(){
 /* 1.5.9: admin, flags, coach sharing (FitcoFlags in flags.js) */
 let flagsAt=0;
 function flagsRefresh(force){const t=FA.token();if(!t||(!force&&Date.now()-flagsAt<30*60000))return;flagsAt=Date.now();FitcoFlags.refresh(t,{app:'fitness',sheet:(()=>{try{return localStorage.getItem('fitco-sheet-url')||''}catch(e){return ''}})()||(syncCfg.url!==CFG.sheetUrl?syncCfg.url:'')})}
+FitcoExtras.init({app:'fitness',version:self.TFC_VERSION,onSetup:()=>openTfcSetup(false),sheetId:()=>sheetId(ownSheetTfc()),existing:()=>sessions.length>0,
+  tour:[['Your next workout','The Workout page always shows your next workout. Each exercise shows today’s target weight and reps.'],
+    ['Log as you go','Type the weight and reps for each set. The rest timer starts on its own. Tap Save workout when you’re done; the next targets are worked out for you.'],
+    ['Watch your progress','History & PRs shows every workout, your personal records and weekly sets per muscle.']],
+  help:[['How are my target weights picked?','When every set hits the top of the rep range at one weight, the target goes up by the exercise’s weight step next time. Otherwise you repeat it and build reps.'],
+    ['How do I change my program?','Admin › Exercises: change sets, reps, exercises and the progression for each one.']],
+  whatsNew:{'1.6.1':['New Help card in Admin: Help & FAQ, Report a problem, What’s new.','Invites and a problem log for your coach.']}});
 window.addEventListener('fitco-flags',()=>{if(!FitcoFlags.on('restTimer')&&rest){rest=null;clearInterval(restIv);tickRest()}renderCoach()});
 const ownSheetTfc=()=>{const own=(ls.get('cpb-sync')||{}).url||'';return own&&own!==CFG.sheetUrl?own:''};
 function renderCoach(){const el=$('#u-coach');if(!el)return;const id=sheetId(ownSheetTfc()),sh=FitcoFlags.sharedWithCoach(id);
@@ -1287,7 +1301,7 @@ function signIn(){
   return FA.signIn().then(t=>{ls.set('tfc-hint',1);pill();return t}).catch(e=>Promise.reject({type:e.code||'signin',message:e.message}));
 }
 function signOut(){FA.signOut();FitcoFlags.signedOut();ls.set('tfc-hint',0);pill();renderAdminSync();$('#g-msg').textContent='Signed out of both FitCo apps. Your data stays in the sheet and on this phone.'}
-async function afterSignIn(){flagsRefresh(true);if(queue.length)await flush();else await loadAll(false);renderAdminSync()}
+async function afterSignIn(){flagsRefresh(true);FitcoExtras.activity('Signed in');if(queue.length)await flush();else await loadAll(false);renderAdminSync()}
 function withAuth(fn){if(signedIn())return fn();signIn().then(fn).catch(e=>say(authMsg(e),'warn'))}
 
 async function gfetch(path,opt={}){
@@ -1449,7 +1463,7 @@ function applyTfcSetupFromForm(){
   const bad=!o.name?'Enter a first name.':o.mode==='paste'&&!sheetId(o.url)?'That doesn’t look like a Google Sheets link.':'';
   if(bad){$('#su-msg').textContent=bad;return}
   $('#su-msg').textContent='Setting up…';$('#su-go').disabled=true;
-  const go=()=>applyTfcSetup(o).then(m=>{closeModal();renderAll();say(m,'ok')}).catch(e=>{$('#su-go').disabled=false;$('#su-msg').textContent='Couldn’t finish: '+(e.message||e.code||e)+'. Check you’re signed in with this person’s Google account.'});
+  const go=()=>applyTfcSetup(o).then(m=>{closeModal();renderAll();say(m,'ok');FitcoExtras.setupDone()}).catch(e=>{$('#su-go').disabled=false;$('#su-msg').textContent='Couldn’t finish: '+(e.message||e.code||e)+'. Check you’re signed in with this person’s Google account.'});
   if(o.mode==='create'&&!signedIn())signIn().then(go).catch(e=>{$('#su-go').disabled=false;$('#su-msg').textContent=authMsg(e)});else go();
 }
 async function applyTfcSetup(o){
@@ -1486,6 +1500,7 @@ async function flush(prefix){
 }
 function handleErr(e,prefix){
   const c=e&&e.code,p=prefix?prefix+' ':'';
+  if(c!=='auth'&&c!=='net'&&c!=='offline'&&c!=='timeout')FitcoExtras.error((prefix||'Sync')+' failed: '+((e&&(e.message||e.code))||e),(e&&e.status)||'');
   if(c==='auth')return say(p+'Google sign-in expired. Tap “Sign in” at the top; nothing is lost.','warn');
   if(c==='nosheet')return say(p+'Add your Google Sheet link in Admin › Google Sheet.','warn');
   if(c==='http'&&(e.status===403||e.status===404)&&!(()=>{try{return localStorage.getItem('fitco-sheet-url')}catch(er){return ''}})()&&!setupOffered){setupOffered=true;setTimeout(()=>openTfcSetup(true),300)}
@@ -1625,6 +1640,9 @@ document.addEventListener('click',async ev=>{
   if(b.id==='sp-save'){const p=readSpec();if(p.on&&!p.muscles.length){$('#sp-msg').textContent='Pick at least one muscle.';return}try{await putSettings({...settings,spec:p});renderAll();renderAdmin();$('#sp-msg').textContent=p.on?`Specialization saved: ${p.muscles.join(' and ')}, +${p.add} set${p.add>1?'s':''} per exercise.`:'Specialization off.'}catch(e){$('#sp-msg').textContent='Couldn’t save. Try again.'}return}
   if(b.dataset.day){view=+b.dataset.day;renderHero();renderList();return}
   if(b.id==='qa-run'){FitcoQA.run('FitCo. Fitness',self.TFC_VERSION);return}
+  if(b.id==='fx-help'){FitcoExtras.help();return}if(b.id==='fx-report'){FitcoExtras.report();return}if(b.id==='fx-new'){FitcoExtras.whatsNew(true);return}if(b.id==='fx-tour'){FitcoExtras.tour(true);return}if(b.id==='fx-leave'){FitcoExtras.leave();return}
+  if(b.id==='fx-invite'){if(!signedIn()){say('Sign in first.','warn');return}FitcoExtras.inviteForm();return}
+  if(b.id==='fx-log'){if(!signedIn()){say('Sign in first.','warn');return}FitcoExtras.renderLogs($('#fx-logbox'));return}
   if(b.id==='g-newperson'||b.id==='u-setup'){openTfcSetup(false);return}
   if(b.id==='fc-load'){if(!signedIn()){say('Sign in first.','warn');return}FitcoFlags.renderPeople($('#fc-people'),async()=>FA.token()||FA.ensure());return}
   if(b.id==='u-share'){$('#u-msg').textContent='Sharing…';withAuth(()=>FitcoFlags.shareWithCoach(FA.token(),sheetId(ownSheetTfc())).then(r=>{if(r==='ok'||r==='self'){renderCoach();say('Shared with your coach ✓','ok')}else $('#u-msg').textContent=r==='noaccess'?FitcoFlags.shareHelp:'Couldn’t share right now. Sign in, then try again.'}));return}
@@ -1742,7 +1760,12 @@ if(window.FitcoQA){const A=FitcoQA.add,wait=ms=>new Promise(r=>setTimeout(r,ms||
     finally{state=keep;PG=PG0;sessions=S0}});
   A('Wave','1.6.0','Wave weights and models survive a trip through the Sheet',({eq})=>{const tg=parseTg([HEAD.tg,['x1','X','WAVE 200/170/','note','','']]);eq(JSON.stringify(tg.cpb.targets.x1.wv),JSON.stringify([200,170,null]));
     const pr=parseProg([HEAD.prog,['d1','Day 1','Day',60,'x1','Row','','Back','','',3,8,12,0,5,'No','','top:80','']]);eq(pr.cpb[0].ex[0].p,'top:80')});
-  A('Safety','1.5.8','App version matches this release',({eq})=>eq(self.TFC_VERSION,'1.6.0'));
+  /* ---- 1.6.1 ---- */
+  A('Run checks','1.6.1','The app behind the checks is hidden while they run',({assert})=>assert(document.documentElement.classList.contains('fc-qa-running')&&getComputedStyle($('#v-admin')).visibility==='hidden','app visible behind checks'));
+  A('Help','1.6.1','Help card for everyone; Invite and log for admins only',async({assert})=>{asUser('beta@example.com');showTab('admin');renderAdmin();await wait();assert(shown($('#fx-help'))&&shown($('#fx-leave')),'no Help card');assert(!shown($('#fx-invite')),'user sees Invite');
+    asUser('jsho27@gmail.com');assert(shown($('#fx-invite'))&&shown($('#fx-log')),'admin can’t see Invite');asUser(null);showTab('workout')});
+  A('Help','1.6.1','Tour has 3 screens and What’s new has notes',({assert})=>{FitcoExtras.tour(true);assert(document.querySelectorAll('#fx .fx-dots i').length===3,'tour');FitcoExtras.close();FitcoExtras.whatsNew(true);assert(/1\.6\.1/.test($('#fx h2').textContent),'notes');FitcoExtras.close()});
+  A('Safety','1.5.8','App version matches this release',({eq})=>eq(self.TFC_VERSION,'1.6.1'));
   A('Workout math','1.0','Weights round to the plate step',({eq})=>{eq(rnd(101,2.5),100);eq(rnd(103.9,5),105);eq(rnd(-3,5),0)});
   A('Workout math','1.0','Estimated 1-rep max (Epley)',({eq})=>{eq(e1(100,10),133.3);eq(e1(0,12,true),12)});
   A('Workout math','1.4','Drop set is 75% of the last set',({eq})=>eq(fmt(rnd(200*.75,2.5)),'150'));
