@@ -1,6 +1,6 @@
 {
-  "name": "FitCo. Fitness",
-  "short_name": "FitCo. Fitness",
+  "name": "The Fit Company",
+  "short_name": "The Fit Company",
   "description": "Workout tracker that saves to your Google Sheet.",
   "start_url": "./",
   "scope": "./",

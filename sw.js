@@ -5,24 +5,25 @@ const files={
   "auth.js": "6ac417cf60b480fbc356163ae4bac6a109d6b23aa4a5d38c94ac13455cc902ed",
   "cards.js": "ba8b35447a277ee5cb78196a2cdc3dd8f9d32f6704a308957c37437bb4008c5f",
   "config.js": "df576a0bd08f6ef910f422a0136dda25552f13cd1e901a0285c927de05f029a1",
-  "extras.js": "187134ab5d0f9c56e7f985a4a0513b07d24a1b3c2a4695b1ec7fff71c32fd5d8",
-  "features.js": "33d499dff91b7d929d635984773795ce9d6103cfa9b6d8f6ec5c210538aa78e1",
-  "fitness.html": "5a6c1321203a8c0dd8fd759c1b2828179dba11993af92c9283bf923b24dc7629",
-  "flags.js": "80bef415ff70868e61f8be6054064817c5e3344660d19b9f381beaf252af49d6",
+  "extras.js": "31fe46ba003b43af0f07ec085f28b79425951d3f4ec6cb88996d70991382a1d6",
+  "features.js": "7e763cff9c45817d51f9d25989719ba9fbd81422ee665d74c361cd2e2f4ba3d2",
+  "fitness.html": "b387e6dea67bbe6d89a81ddcd17a82a1c6a1597928b0fe969f1e7c19ced41dd4",
+  "flags.js": "cbd7a4e9bb94345fcaca54396c920e4f35087f1829d8050c4e1ba81f1e3fc1d6",
   "guard.js": "a7b56cb93c30ad2547852f5398789b50e15127bcdb9a4bf400b1f93081d55228",
   "icon-192.png": "2a6ce05f7893121c3ce439bf4a12edcf7209ed39202bafff1abcf650f1ce3ebd",
   "icon-512.png": "19c64a5275feaa73b73bfeb8b6e50a99b1ee4bc1e760953125e1b9e195d5998a",
   "icon-maskable-512.png": "036e458f284b1ba0bf44c0d61ed9e38f5617efeca835323da1c18667f4039238",
-  "index.html": "80e2e03de1e89196c68519184a28a316d1ddbb39c5edc3b404a0157aa4cafe6c",
+  "index.html": "3920ae0e12ae2ec06d327e4d1f5c4139085c8d615d76d1a161366362acc63d24",
   "logo.png": "ac2f5ec82eaae0d215bda6bd35724caf9f171f881e493c437d428cf9b28686a5",
-  "manifest.webmanifest": "87f41bb2c7614176d0afb91b84aa28e9936b97bb72f4369593fe992f64492dfb",
-  "ptr.js": "76b962e5ec9c0c9949f647add879948a56b713e32e9c76e69d8243ad1def68f9",
+  "manifest.webmanifest": "758c561de366a2382f76183381f6455c385bec9b7f856da75cd0875d73d6bec9",
+  "ptr.js": "ce01b52d4cff3813513c3c216a5fbc2beb8b2a1c326e03042edb7bb8ece3b620",
   "qa.js": "ec9f05c6b830924f6bc02b30662eedf7691a08b5809a5645ca93215bd39ad912",
-  "shell.css": "13278c2c1c8badd2904034869d3a9ef4782f4b03bae93ff0f32e96ccb1e60fa3",
-  "shell.js": "2b8fb745ce26fcd6d52b4542d2f3696b12b0ac93260cb0085583de4618a464cf",
-  "version.js": "bcccc105c08abf868e469fd08f875a18b53a9b784ee9f7a0d89d6b1df59bb95c"
+  "shell.css": "193e09aeeae8f1c5fa37208c5ba8f402f6c8b4003ce7781f35bca09a20df4e91",
+  "shell.js": "a7e0b381ae1bffb94aaeeffe4d68402c052a842e42f9d5a12379039838c302bd",
+  "signals.js": "5a028be6f3104726b8623e0bb5fe2ad8bed1b54c84acf19c021c10a93e6d6130",
+  "version.js": "9824dcb3e7066c2ad8c36a6506971929060d3b185074e8b0118863b3e9d5e5c3"
 };
-const prefix='tfc-app-verified-',cacheName=prefix+self.APP_VERSION+'-560a9bbaa561';
+const prefix='tfc-app-verified-',cacheName=prefix+self.APP_VERSION+'-bb9502204181';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const c=await caches.open(cacheName);
  await Promise.all(Object.entries(files).map(async ([path,want])=>{
