@@ -9,10 +9,10 @@ const files={
   "core.js": "77abda4d77496d2d255e0cc6261c08262117159a629859e3fbc6b7fda7857cde",
   "engine-glass.css": "67d5248d3c5e54f2204d7ea996ff588ba256a347cb3229dcb0bac38a00c212ed",
   "extras.js": "41a9e7731ffc9f5ca7d702aa7518aa6cde407437470cec88c092554671f2847b",
-  "features.js": "ae7584681f9237342a717c7fb6c9b68400207104bcb08b28dcc9c3d47213a40b",
-  "fitness.html": "be3581c143594e1210afe5f9735704bf8a51517afd0bceb9e25f1cab64dbe693",
-  "flags.js": "16aa381b26dab3666c976a50767569a01329df98d2a0a2d120f5285ceca0435b",
-  "glass.css": "06eaa0de8b8ce16f2e5b248fa897bf00f55f6610118de10a343f3948fe8a7874",
+  "features.js": "ccec5baa699080eb6de401729abbb2e805248c4418d63eb8d6380e643a103e6a",
+  "fitness.html": "caf83c7bb419618f399e528dae9c0f9bd8aee5c45f45e06085bb8a84cedfeb4a",
+  "flags.js": "94ca8e3553e04bb7b81a51a2e6db6ae3f43f1fda66329fc303f9cef027938ba9",
+  "glass.css": "979ec918a30dc777002a6741403f70967687839141602604bccf389e3651a886",
   "guard.js": "904fd81fd946339f16da324a19b03b2b5f934157977228d91152e557b8d57194",
   "icon-192.png": "3a36170a4ec2afff1ae0a2671f0e2f13b7cfa3d55b05e62ae4b0a12db81bfd2f",
   "icon-512.png": "2c41db8097e5157b06089bd5e6a61af95edec388184ab8dbd6852c2e6e01e6fe",
@@ -26,17 +26,17 @@ const files={
   "report-pdf.js": "dd907c4f523e9e9a4f9cf05f6d9b55437684c7aa8c5594bba7d4924ef2d8e2a6",
   "reports.css": "cb5f12e1ef6155e8c6ed42e70bc3637476cda0d2c2c556e29e80d499650f9ae2",
   "reports.js": "5eeafcde3e0d7d14aa86a3bfef3e3b4f48ca04a53d8a13e5831d13c8f0c0073a",
-  "scenes.js": "0bc96706ca0eaabd24af108e5bcc2a864361e1f7bb177d591386501a54711c9c",
-  "shell.css": "3b61279d659c3d847f5d6c175ea5343038e50ec06fcd01e083c97192331775a7",
-  "shell.js": "08541e9d51312dd779b06dbaa3ffba1ceb5f87662a2ca82c43cfbc7eabf0f59d",
-  "signals.js": "b1f8f426b719a0406f762f9c5efd4cc17bbadb6773d3e9b64d57bc89cc9c0b9d",
-  "version.js": "c73f1d1ea271e4c283455ae3156353718094e04724196283910bccb3398a7367",
+  "scenes.js": "ad0a90dbe06572939d9ab71e260412c5f087861dd3e553c13610d7420db500af",
+  "shell.css": "90ed0f5a768cd3204e074f0e4d19b1a00d82432513c3a3840582affe93b83192",
+  "shell.js": "d6c9686e3e413d8f1f53a8519864f0ee563321579376acc7eec53d272937b4ef",
+  "signals.js": "638783b6e115a30f274964b3af7c53ddd0db310c48dbe051af9b4336e7f8a2e7",
+  "version.js": "46546829eba2b0945385cb7684f991e146f83dd790a6a59f6509f6f06de61012",
   "wiki.css": "d7a335e5989d152be16d84e4c7b9a7c2fa45e91b0e61c6ba3ab9a4a01c8bd70d",
-  "wiki.js": "8e9c21a4803a46739f1f380ad1675f7886ad2f1a2677f99024a8ac36889fb95b",
+  "wiki.js": "8bc26579623ea12febd599428a25bb855e3970ba847570433691c8ff0b73f748",
   "workout-dates.css": "20bf8dc2eca29b0e70ffbcf500187a88715fbd1da044dae92c71651cbf1faf55",
   "workout-dates.js": "2e6786e25581bff4bb10fe5b02102a3cf43b842ba9167099241afadc62fd8e66"
 };
-const prefix='tfc-app-verified-',cacheName=prefix+self.APP_VERSION+'-2f0840fbaba0';
+const prefix='tfc-app-verified-',cacheName=prefix+self.APP_VERSION+'-58630239b26d';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const c=await caches.open(cacheName);
  await Promise.all(Object.entries(files).map(async ([path,want])=>{
