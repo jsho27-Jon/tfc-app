@@ -7,12 +7,12 @@ const files={
   "cards.js": "ba8b35447a277ee5cb78196a2cdc3dd8f9d32f6704a308957c37437bb4008c5f",
   "config.js": "df576a0bd08f6ef910f422a0136dda25552f13cd1e901a0285c927de05f029a1",
   "core.js": "77abda4d77496d2d255e0cc6261c08262117159a629859e3fbc6b7fda7857cde",
-  "engine-glass.css": "934d0dbdeff1350ce6aaa523aa9363c6b62d377bc3ea843f953ca87058de5832",
+  "engine-glass.css": "829a46b889731163de1e705bba7dea6507e30026bb485063f35617a8a284f30a",
   "extras.js": "41a9e7731ffc9f5ca7d702aa7518aa6cde407437470cec88c092554671f2847b",
-  "features.js": "ceb7919cde344be8a8c0dd1e6d70197d8913984b82bb1db27b2af175aaf8a13f",
-  "fitness.html": "78a00c35314f0e5200632d215fc0b0c9be627d96f52d4d067e96a4a724dbe764",
-  "flags.js": "bd9a0300670dcdeb44b8f77189d81134a94e971937bfbc22cfd98ac16abb8fab",
-  "glass.css": "82c75a58b6e80721e5941c11c9d8c373e18ebca3d85972eaa6cadcfc1e725a7f",
+  "features.js": "504a31fcc568e493659b1c76e4b0186afd85502fbc8fdd7bdeb573186bf89f2f",
+  "fitness.html": "cb815d59359db6b7f704972e790c6e95466a43150a0d86c690dec150df186520",
+  "flags.js": "619dbdfbf724d3c92f6c4daa297f4bf88d3c5be0f86c944d8bb66d2facb8cf9f",
+  "glass.css": "8cc9f96e9f330aa00ff922cf06b2c6c423e4de1285e802085268500d94e35e79",
   "guard.js": "904fd81fd946339f16da324a19b03b2b5f934157977228d91152e557b8d57194",
   "icon-192.png": "3a36170a4ec2afff1ae0a2671f0e2f13b7cfa3d55b05e62ae4b0a12db81bfd2f",
   "icon-512.png": "2c41db8097e5157b06089bd5e6a61af95edec388184ab8dbd6852c2e6e01e6fe",
@@ -25,18 +25,18 @@ const files={
   "qa.js": "ec9f05c6b830924f6bc02b30662eedf7691a08b5809a5645ca93215bd39ad912",
   "report-pdf.js": "dd907c4f523e9e9a4f9cf05f6d9b55437684c7aa8c5594bba7d4924ef2d8e2a6",
   "reports.css": "cb5f12e1ef6155e8c6ed42e70bc3637476cda0d2c2c556e29e80d499650f9ae2",
-  "reports.js": "66192650d8352b8cd3466e84abde3b594bf6e075f6b893cd5f63cac18e393489",
+  "reports.js": "5eeafcde3e0d7d14aa86a3bfef3e3b4f48ca04a53d8a13e5831d13c8f0c0073a",
   "scenes.js": "99cf9b5fedf960cf26ae7e59f1f9fb46776c4cc1af78e3c4787995833b67b176",
-  "shell.css": "9c593b8125d5a69247a6229aa76b3539c677c2e66865ae630d3679cd490a9f6a",
-  "shell.js": "469b3e962d8aa60fc399cab47b95a0b9968e4db4f160af3d9df9a8431e285180",
-  "signals.js": "ee608fa40521ea672a7bd9f54427a735e519abe77254638f4f0e2585c4de2d43",
-  "version.js": "95db18692908a8a98657427ab5fcbf61ce5f1b9da5b1ada07533eec4242be01e",
+  "shell.css": "62f90d3e368aa2dd1384247c66a63fec4085360e9981952e573465a2ff2c06b9",
+  "shell.js": "16471aeb7fef560dee7b63a0f3c9e3f9fe823062db35bd8a293e75d9c587985e",
+  "signals.js": "b1f8f426b719a0406f762f9c5efd4cc17bbadb6773d3e9b64d57bc89cc9c0b9d",
+  "version.js": "b2a55a8e1efd833e6773da1b79a8b4c6ad0fcd55b3742347b327361b373ca676",
   "wiki.css": "d7a335e5989d152be16d84e4c7b9a7c2fa45e91b0e61c6ba3ab9a4a01c8bd70d",
-  "wiki.js": "12816c222e6233ed15ca1b2cc6a329f788c9ef4f2e4dc36a583ffc7c381ffc90",
+  "wiki.js": "1e9cfc121e8d2c6ce4a7d2fb5136ab99d29c5d0a2589ae7ef494785b08e3c004",
   "workout-dates.css": "20bf8dc2eca29b0e70ffbcf500187a88715fbd1da044dae92c71651cbf1faf55",
   "workout-dates.js": "2e6786e25581bff4bb10fe5b02102a3cf43b842ba9167099241afadc62fd8e66"
 };
-const prefix='tfc-app-verified-',cacheName=prefix+self.APP_VERSION+'-b156f622012e';
+const prefix='tfc-app-verified-',cacheName=prefix+self.APP_VERSION+'-248c9ba4057c';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const c=await caches.open(cacheName);
  await Promise.all(Object.entries(files).map(async ([path,want])=>{
