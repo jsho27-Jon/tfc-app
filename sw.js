@@ -9,9 +9,9 @@ const files={
   "core.js": "77abda4d77496d2d255e0cc6261c08262117159a629859e3fbc6b7fda7857cde",
   "engine-glass.css": "1add18b7151979444238ab2df3ae2595ef9e1ebeb3547a0ce3afdda8a1ec5c05",
   "extras.js": "41a9e7731ffc9f5ca7d702aa7518aa6cde407437470cec88c092554671f2847b",
-  "features.js": "58b11410e3b8a5d797e31b82a44ac4065a0af2ffc175914e71e4bf1e566b1296",
+  "features.js": "f4a6553248149f2112a17129de96e332aa69182d52d1b1be5e409f426e170fdd",
   "fitness.html": "abe17cff475d105f7327c4f0229c69762f1fd1e3f5e95bc69387fe51120e6a02",
-  "flags.js": "8d4d87f85516b3cb6d5b1da1e6275229a2a30f4f20034e0aeba7d1e95687b6fb",
+  "flags.js": "61d40b1bd57251bc25a1affe5a2067d3cc02bb8c26e8e05e21a1d7bf33ed1518",
   "glass.css": "979ec918a30dc777002a6741403f70967687839141602604bccf389e3651a886",
   "guard.js": "904fd81fd946339f16da324a19b03b2b5f934157977228d91152e557b8d57194",
   "icon-192.png": "3a36170a4ec2afff1ae0a2671f0e2f13b7cfa3d55b05e62ae4b0a12db81bfd2f",
@@ -28,7 +28,7 @@ const files={
   "reports.js": "5eeafcde3e0d7d14aa86a3bfef3e3b4f48ca04a53d8a13e5831d13c8f0c0073a",
   "scenes.js": "ad0a90dbe06572939d9ab71e260412c5f087861dd3e553c13610d7420db500af",
   "shell.css": "8191a1293c4e77c3e656d8297feea0abd5908bdf20f58ab4cd04a5ea5079b57b",
-  "shell.js": "48feaec091416959e71ce6dc78ef7c83e61be26a48b54e5e7cad94f43f507d84",
+  "shell.js": "2e4bee9152e24463a2a2fe1e7f3d198e6d4ac23e59350ada36edcb254687df08",
   "signals.js": "63c04d068635df300f6c64b8f408578a6392570828b9946382b3ec90f51ec771",
   "version.js": "c6cd050de44ae3e1b92ab371e6f2fe892e440ce57455501fce9bccd3fa78a64b",
   "wiki.css": "d7a335e5989d152be16d84e4c7b9a7c2fa45e91b0e61c6ba3ab9a4a01c8bd70d",
@@ -36,7 +36,7 @@ const files={
   "workout-dates.css": "20bf8dc2eca29b0e70ffbcf500187a88715fbd1da044dae92c71651cbf1faf55",
   "workout-dates.js": "2e6786e25581bff4bb10fe5b02102a3cf43b842ba9167099241afadc62fd8e66"
 };
-const prefix='tfc-app-verified-',cacheName=prefix+self.APP_VERSION+'-547c327ae3e3';
+const prefix='tfc-app-verified-',cacheName=prefix+self.APP_VERSION+'-b9f6aaad3caa';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const c=await caches.open(cacheName);
  await Promise.all(Object.entries(files).map(async ([path,want])=>{
